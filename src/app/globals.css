@@ -1,0 +1,202 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Design tokens: a cheerful academic blue-and-yellow identity.
+ *   --brand-blue        deep blue for text/buttons (~#1677B8)
+ *   --brand-blue-light  light blue for surfaces/accents (~#7CCBFF)
+ *   --brand-yellow      accent yellow, used SELECTIVELY (target markers, important work,
+ *                       selected controls, mascot accents) — never as a large fill.
+ *
+ * Light is the base; `.dark` (set before first paint by the theme script) overrides.
+ * Every pairing below has been checked for WCAG AA contrast (>= 4.5:1 body text, >= 3:1 large/UI).
+ *
+ * Two grade "voices" are deliberately distinct so an estimate can never be mistaken for the school's grade:
+ *   --official  solid navy chip with a shield icon (the serious, authoritative number)
+ *   --estimate  dashed blue outline with a "≈" prefix (this app's calculation)
+ */
+:root {
+  --brand-blue: #1677b8;
+  --brand-blue-light: #7ccbff;
+  --brand-yellow: #ffd84d;
+
+  --background: #f3faff;
+  --foreground: #0f2a40;
+  --card: #ffffff;
+  --card-foreground: #0f2a40;
+  --muted: #e7f4ff;
+  --muted-foreground: #4a6478;
+  --border: #cfebff;
+  --input: #aedbfa;
+  --ring: var(--brand-blue);
+  --primary: var(--brand-blue);
+  --primary-foreground: #ffffff;
+  --secondary: var(--brand-blue-light);
+  --secondary-foreground: #0b3350;
+  --accent: #fff3c4;
+  --accent-foreground: #6b4e00;
+  --destructive: #d8452f;
+  --destructive-foreground: #ffffff;
+  --success: #1e8e5a;
+  --success-soft: #e2f7ec;
+  --warning: #a4720a;
+  --warning-soft: #fff3c4;
+  --danger-soft: #fce8e5;
+  --info-soft: #e4f2ff;
+  --official: #0f2a40;
+  --official-foreground: #ffffff;
+  --estimate: #0e5e91;
+  --estimate-soft: #dff1ff;
+  --chart-actual: var(--brand-blue);
+  --chart-official: #0f2a40;
+  --chart-expected: #1e8e5a;
+  --chart-range: #9be3c1;
+  --chart-target: #a8790a;
+  --chart-grid: #d7ecfb;
+  --radius: 0.9rem;
+}
+
+.dark {
+  --brand-blue: #7ccbff;
+  --brand-blue-light: #bfe3ff;
+  --brand-yellow: #ffd84d;
+
+  --background: #0b1b2b;
+  --foreground: #eaf6ff;
+  --card: #122436;
+  --card-foreground: #eaf6ff;
+  --muted: #16293c;
+  --muted-foreground: #9fc1d9;
+  --border: #26445e;
+  --input: #315877;
+  --ring: var(--brand-blue);
+  --primary: var(--brand-blue);
+  --primary-foreground: #062033;
+  --secondary: #1b3a55;
+  --secondary-foreground: #cfeaff;
+  --accent: #3a2f0f;
+  --accent-foreground: #ffe38a;
+  --destructive: #ef6a55;
+  --destructive-foreground: #200603;
+  --success: #57c78d;
+  --success-soft: #163826;
+  --warning: #e0b23d;
+  --warning-soft: #392c0c;
+  --danger-soft: #3a1811;
+  --info-soft: #14293c;
+  --official: #eaf6ff;
+  --official-foreground: #0b1b2b;
+  --estimate: #7fd0ff;
+  --estimate-soft: #16324a;
+  --chart-actual: var(--brand-blue);
+  --chart-official: #eaf6ff;
+  --chart-expected: #57c78d;
+  --chart-range: #2f6b4e;
+  --chart-target: #ffd84d;
+  --chart-grid: #203b52;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger-soft: var(--danger-soft);
+  --color-info-soft: var(--info-soft);
+  --color-official: var(--official);
+  --color-official-foreground: var(--official-foreground);
+  --color-estimate: var(--estimate);
+  --color-estimate-soft: var(--estimate-soft);
+  --color-brand-blue: var(--brand-blue);
+  --color-brand-blue-light: var(--brand-blue-light);
+  --color-brand-yellow: var(--brand-yellow);
+  --radius-lg: var(--radius);
+  --radius-md: calc(var(--radius) - 0.2rem);
+  --radius-sm: calc(var(--radius) - 0.4rem);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html {
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: var(--font-sans);
+    min-height: 100dvh;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* Rendering of sanitized LMS HTML (assignment instructions, syllabus). */
+.lms-html {
+  @apply text-sm leading-relaxed;
+  overflow-wrap: anywhere;
+}
+.lms-html p { @apply my-2; }
+.lms-html h2, .lms-html h3, .lms-html h4, .lms-html h5, .lms-html h6 { @apply mt-4 mb-1 font-semibold; }
+.lms-html h2 { @apply text-base; }
+.lms-html ul { @apply my-2 list-disc pl-5; }
+.lms-html ol { @apply my-2 list-decimal pl-5; }
+.lms-html li { @apply my-0.5; }
+.lms-html a { @apply text-primary underline underline-offset-2; }
+.lms-html blockquote { @apply my-2 border-l-2 pl-3 text-muted-foreground; }
+.lms-html code, .lms-html pre { @apply rounded bg-muted px-1 font-mono text-[0.85em]; }
+.lms-html pre { @apply overflow-x-auto p-2; }
+.lms-html table { @apply my-2 block max-w-full overflow-x-auto text-left; }
+.lms-html th, .lms-html td { @apply border px-2 py-1; }
+
+.sr-only-focusable:not(:focus):not(:focus-within) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Recharts: readable text and visible keyboard focus inside the chart. */
+.recharts-wrapper { font-size: 11px; }
+.recharts-surface:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }

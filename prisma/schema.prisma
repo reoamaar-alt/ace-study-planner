@@ -1,0 +1,562 @@
+// Ace data model.
+//
+// Privacy design rules encoded here:
+//  * Every table that holds user data carries `userId` so EVERY query can be scoped at the
+//    database-query level (see src/server/repos/*). Cross-user access requires a bug, not a missing filter.
+//  * All synced LMS data hangs off ProviderConnection with ON DELETE CASCADE, so disconnecting a
+//    provider (or deleting the account) removes it in one statement.
+//  * OAuth tokens are stored only as AES-256-GCM ciphertext (`*Enc`). No school passwords exist anywhere.
+//  * Only the minimum LMS data needed by the product is stored: summaries, sanitized instructions,
+//    titles. No files, no submission bodies, no comments, no other students' data.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum StudentLevel {
+  HIGH_SCHOOL
+  COLLEGE
+}
+
+enum ProviderKind {
+  CANVAS
+  MOCK
+}
+
+enum ConnectionStatus {
+  ACTIVE
+  NEEDS_REAUTH
+  ERROR
+}
+
+enum GradingScheme {
+  POINTS
+  WEIGHTED
+}
+
+enum AssessmentKind {
+  HOMEWORK
+  QUIZ
+  TEST
+  FINAL_EXAM
+  PROJECT
+  DISCUSSION
+  OTHER
+}
+
+enum TopicStatus {
+  UNDERSTOOD
+  REVIEW
+}
+
+enum SyncTrigger {
+  INITIAL
+  MANUAL
+  SCHEDULED
+}
+
+enum SyncJobStatus {
+  QUEUED
+  RUNNING
+  SUCCEEDED
+  FAILED
+}
+
+/// MOCK is a deterministic, clearly-labelled stand-in used when no real AI key is configured.
+/// It is never presented to the student as if it were a real model.
+enum AIProviderKind {
+  MOCK
+  ANTHROPIC
+}
+
+enum AIRole {
+  SYSTEM
+  USER
+  ASSISTANT
+}
+
+enum AIScope {
+  GLOBAL
+  COURSE
+  ASSIGNMENT
+}
+
+enum QuizQuestionType {
+  MULTIPLE_CHOICE
+  TRUE_FALSE
+  SHORT_ANSWER
+}
+
+enum FlashcardReviewState {
+  AGAIN
+  REVIEW
+  KNOW
+}
+
+model User {
+  id             String       @id @default(cuid())
+  email          String       @unique
+  passwordHash   String
+  displayName    String
+  studentLevel   StudentLevel
+  /// Self-attested at sign-up. Under-13 sign-ups are blocked (no parental-consent flow yet — see docs/PRIVACY_SECURITY.md).
+  attested13Plus Boolean
+  createdAt      DateTime     @default(now())
+
+  sessions        Session[]
+  connections     ProviderConnection[]
+  oauthStates     OAuthState[]
+  courses         Course[]
+  scenarios       Scenario[]
+  topicProgress   TopicProgress[]
+  aiConversations AIConversation[]
+  aiUsage         AIUsage[]
+  quizzes         Quiz[]
+  flashcardSets   FlashcardSet[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  /// SHA-256 of the random cookie token; the raw token is never stored.
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model ProviderConnection {
+  id              String           @id @default(cuid())
+  userId          String
+  provider        ProviderKind
+  /// Canvas host (e.g. https://myschool.instructure.com) or "sample" for the mock provider.
+  baseUrl         String
+  /// Human-readable label ("Lincoln High (Canvas)").
+  label           String
+  externalUserId  String?
+  status          ConnectionStatus @default(ACTIVE)
+  /// AES-256-GCM ciphertext (versioned). Null for the mock provider. Never sent to the browser.
+  accessTokenEnc  String?
+  refreshTokenEnc String?
+  tokenExpiresAt  DateTime?
+  grantedScopes   String[]
+  /// Mock provider persona (e.g. "high-school" | "college").
+  persona         String?
+  lastSyncAt      DateTime?
+  lastSyncError   String?
+  createdAt       DateTime         @default(now())
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courses  Course[]
+  syncJobs SyncJob[]
+
+  @@unique([userId, provider, baseUrl])
+  @@index([userId])
+}
+
+model OAuthState {
+  id           String       @id @default(cuid())
+  userId       String
+  /// SHA-256 of the `state` parameter sent to the provider.
+  stateHash    String       @unique
+  provider     ProviderKind
+  baseUrl      String
+  /// PKCE code_verifier for this authorization attempt (RFC 7636). Sent back to Canvas during the
+  /// token exchange as defence-in-depth alongside the client secret; short-lived and single-use like `state`.
+  codeVerifier String?
+  expiresAt    DateTime
+  createdAt    DateTime     @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/// One row per sync attempt, for status reporting and as the substrate for a real scheduler/queue in
+/// production (see docs/BACKGROUND_SYNC.md). The CURRENT status shown in the UI still comes from
+/// ProviderConnection.lastSyncAt/lastSyncError; this table is history + the unit of work a worker claims.
+model SyncJob {
+  id                String        @id @default(cuid())
+  userId            String
+  connectionId      String
+  trigger           SyncTrigger
+  status            SyncJobStatus @default(QUEUED)
+  startedAt         DateTime?
+  finishedAt        DateTime?
+  coursesSynced     Int?
+  assignmentsSynced Int?
+  error             String?
+  createdAt         DateTime      @default(now())
+
+  connection ProviderConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([connectionId, createdAt])
+  @@index([status, createdAt])
+}
+
+model Course {
+  id                   String        @id @default(cuid())
+  userId               String
+  connectionId         String
+  externalId           String
+  name                 String
+  code                 String?
+  term                 String?
+  startAt              DateTime?
+  endAt                DateTime?
+  scheme               GradingScheme
+  /// True when the LMS reports how (or whether) assignment-group weights apply.
+  weightsKnown         Boolean       @default(true)
+  /// Official values exactly as reported by the LMS (null when the school hides them).
+  officialCurrentScore Float?
+  officialCurrentGrade String?
+  officialFinalScore   Float?
+  officialFinalGrade   String?
+  /// Letter-grade thresholds [{ "label": "A", "min": 93 }, ...] when the LMS exposes them.
+  gradingScale         Json?
+  passingPercent       Float         @default(60)
+  targetPercent        Float?
+  /// Sanitized syllabus HTML, truncated. Null when the course has none.
+  syllabusHtml         String?
+  syncedAt             DateTime      @default(now())
+
+  user            User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  connection      ProviderConnection      @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  groups          AssignmentGroup[]
+  assignments     Assignment[]
+  modules         CourseModule[]
+  snapshots       OfficialGradeSnapshot[]
+  scenarios       Scenario[]
+  topics          TopicProgress[]
+  aiConversations AIConversation[]
+  quizzes         Quiz[]
+  flashcardSets   FlashcardSet[]
+
+  @@unique([connectionId, externalId])
+  @@index([userId])
+}
+
+model AssignmentGroup {
+  id                   String   @id @default(cuid())
+  userId               String
+  courseId             String
+  externalId           String
+  name                 String
+  /// Percent of the course grade (0-100). Null when unknown.
+  weight               Float?
+  dropLowest           Int      @default(0)
+  dropHighest          Int      @default(0)
+  neverDropExternalIds String[]
+  position             Int      @default(0)
+
+  course      Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  assignments Assignment[]
+
+  @@unique([courseId, externalId])
+  @@index([userId])
+}
+
+model Assignment {
+  id               String         @id @default(cuid())
+  userId           String
+  courseId         String
+  groupId          String?
+  externalId       String
+  name             String
+  kind             AssessmentKind @default(HOMEWORK)
+  /// Sanitized instructions HTML (truncated). Rendered through a second sanitization pass.
+  descriptionHtml  String?
+  dueAt            DateTime?
+  pointsPossible   Float          @default(0)
+  extraCredit      Boolean        @default(false)
+  omitFromFinal    Boolean        @default(false)
+  submissionTypes  String[]
+  /// [{ id, description, longDescription?, points, ratings: [{ description, points }] }]
+  rubric           Json?
+  /// Link back to the assignment in the LMS.
+  externalUrl      String?
+  moduleExternalId String?
+
+  // Student's own submission summary (1:1). Score/flags only; no submission content is stored.
+  score         Float?
+  excused       Boolean   @default(false)
+  missing       Boolean   @default(false)
+  late          Boolean   @default(false)
+  workflowState String?
+  gradedAt      DateTime?
+  submittedAt   DateTime?
+
+  course          Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  group           AssignmentGroup? @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  aiConversations AIConversation[]
+  quizzes         Quiz[]
+  flashcardSets   FlashcardSet[]
+
+  @@unique([courseId, externalId])
+  @@index([userId])
+  @@index([courseId, dueAt])
+}
+
+model CourseModule {
+  id         String @id @default(cuid())
+  userId     String
+  courseId   String
+  externalId String
+  name       String
+  position   Int    @default(0)
+  /// [{ externalId, title, type, assignmentExternalId?, url? }] — titles only, never page/file content.
+  items      Json
+
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([courseId, externalId])
+  @@index([userId])
+}
+
+/// Official grade captured at each sync so the trajectory chart can show what the LMS reported over time.
+model OfficialGradeSnapshot {
+  id         String   @id @default(cuid())
+  userId     String
+  courseId   String
+  capturedAt DateTime @default(now())
+  score      Float
+
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([courseId, capturedAt])
+}
+
+model Scenario {
+  id              String   @id @default(cuid())
+  userId          String
+  courseId        String
+  name            String
+  targetPercent   Float
+  /// Score assumed on remaining work that has no hypothetical score (percent of points).
+  assumedPercent  Float?
+  /// Extra "unknown weight" final exam the LMS doesn't model (percent of the course grade).
+  finalExamWeight Float?
+  /// { [assignmentExternalId]: hypotheticalScore }
+  overrides       Json
+  createdAt       DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([courseId])
+}
+
+model TopicProgress {
+  id         String      @id @default(cuid())
+  userId     String
+  courseId   String
+  /// Stable slug of the concept label (see src/lib/study/analyze.ts).
+  conceptKey String
+  label      String
+  status     TopicStatus
+  updatedAt  DateTime    @updatedAt
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, courseId, conceptKey])
+  @@index([userId])
+}
+
+// -------------------------------------------------------------------------------------------
+// AI homework assistant
+//
+// Every conversation/message/citation row carries userId directly (denormalized, consistent with
+// AssignmentGroup/Assignment above) so every AI query can be scoped at the database level, the same
+// way school-record queries are. Course/assignment content synced from the LMS is treated as
+// untrusted DATA when assembling prompts (see src/lib/ai/context.ts) — never as system instructions.
+// -------------------------------------------------------------------------------------------
+
+model AIConversation {
+  id           String   @id @default(cuid())
+  userId       String
+  scope        AIScope
+  courseId     String?
+  assignmentId String?
+  title        String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course     Course?     @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  assignment Assignment? @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  messages   AIMessage[]
+
+  @@index([userId, updatedAt])
+  @@index([courseId])
+  @@index([assignmentId])
+}
+
+model AIMessage {
+  id             String          @id @default(cuid())
+  userId         String
+  conversationId String
+  role           AIRole
+  /// Sanitized before render; treated as untrusted even though Ace generated it (defence in depth).
+  content        String
+  /// Which provider actually produced this reply — shown as a label so a mock reply is never mistaken for real AI.
+  provider       AIProviderKind?
+  /// True when Ace detected a direct-answer request on active graded work and redirected to guided learning.
+  guidedRedirect Boolean         @default(false)
+  createdAt      DateTime        @default(now())
+
+  conversation AIConversation  @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  citations    ContextSource[]
+
+  @@index([userId])
+  @@index([conversationId, createdAt])
+}
+
+/// One synchronized material actually used to answer a message, so a reply can show
+/// "Assignment instructions" / "Module 4 page" / "Syllabus: Grading Policy" next to it.
+model ContextSource {
+  id        String   @id @default(cuid())
+  userId    String
+  messageId String
+  /// "assignment-instructions" | "rubric" | "module-page" | "syllabus" | "past-work" | "course-info"
+  kind      String
+  /// Human-readable citation label shown in the UI.
+  label     String
+  /// The DB id of the source row, for traceability only — never the content itself.
+  sourceId  String?
+  createdAt DateTime @default(now())
+
+  message AIMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([messageId])
+}
+
+/// Operational usage/cost metadata only — never tokens, prompts or conversation content.
+model AIUsage {
+  id               String         @id @default(cuid())
+  userId           String
+  provider         AIProviderKind
+  /// "chat" | "quiz" | "flashcards"
+  feature          String
+  inputTokens      Int            @default(0)
+  outputTokens     Int            @default(0)
+  /// Rough estimated USD cost for admin visibility only — never presented to the student as billing.
+  estimatedCostUsd Float          @default(0)
+  createdAt        DateTime       @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([createdAt])
+}
+
+// -------------------------------------------------------------------------------------------
+// Quizzes and flashcards — optional study aids generated from synchronized course materials.
+// Progress here never touches the grade engine or any official/estimated grade.
+// -------------------------------------------------------------------------------------------
+
+model Quiz {
+  id           String         @id @default(cuid())
+  userId       String
+  courseId     String
+  assignmentId String?
+  title        String
+  topic        String
+  /// "easy" | "medium" | "hard"
+  difficulty   String
+  provider     AIProviderKind
+  createdAt    DateTime       @default(now())
+
+  course     Course         @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  assignment Assignment?    @relation(fields: [assignmentId], references: [id], onDelete: SetNull)
+  questions  QuizQuestion[]
+  attempts   QuizAttempt[]
+  user       User           @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([courseId])
+}
+
+model QuizQuestion {
+  id            String           @id @default(cuid())
+  userId        String
+  quizId        String
+  type          QuizQuestionType
+  prompt        String
+  /// [{ id, text }] for multiple choice; null for true/false and short answer.
+  options       Json?
+  /// Correct option id, "true"/"false", or a short accepted answer — never sent to the client before submission.
+  correctAnswer String
+  explanation   String
+  position      Int              @default(0)
+
+  quiz Quiz @relation(fields: [quizId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([quizId, position])
+}
+
+model QuizAttempt {
+  id          String   @id @default(cuid())
+  userId      String
+  quizId      String
+  /// { [questionId]: studentAnswer }
+  answers     Json
+  score       Float
+  total       Int
+  completedAt DateTime @default(now())
+
+  quiz Quiz @relation(fields: [quizId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([quizId])
+}
+
+model FlashcardSet {
+  id           String         @id @default(cuid())
+  userId       String
+  courseId     String
+  assignmentId String?
+  title        String
+  topic        String
+  provider     AIProviderKind
+  createdAt    DateTime       @default(now())
+
+  course     Course      @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  assignment Assignment? @relation(fields: [assignmentId], references: [id], onDelete: SetNull)
+  cards      Flashcard[]
+  user       User        @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([courseId])
+}
+
+model Flashcard {
+  id         String               @id @default(cuid())
+  userId     String
+  setId      String
+  /// "definition" | "formula" | "worked-example" | "mistake-review"
+  kind       String
+  front      String
+  back       String
+  position   Int                  @default(0)
+  state      FlashcardReviewState @default(REVIEW)
+  reviewedAt DateTime?
+
+  set FlashcardSet @relation(fields: [setId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([setId, position])
+}
