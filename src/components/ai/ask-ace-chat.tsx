@@ -59,6 +59,11 @@ export function AskAceChat({ context, blurb }: { context: ChatContextInput; blur
         );
       }
       setLoading(false);
+    }).catch(() => {
+      if (!cancelled) {
+        setError("Could not load chat. Check your connection and reopen Ask Ace.");
+        setLoading(false);
+      }
     });
     return () => {
       cancelled = true;
@@ -72,21 +77,32 @@ export function AskAceChat({ context, blurb }: { context: ChatContextInput; blur
 
   function send(text: string) {
     const trimmed = text.trim();
-    if (!trimmed || sending) return;
+    if (!trimmed || sending || loading) return;
     setError(null);
     setInput("");
     const localId = `local-${nextLocalId.current++}`;
     setMessages((m) => [...m, { id: localId, role: "USER", content: trimmed, guidedRedirect: false, citations: [] }]);
     startSend(async () => {
-      const r = await sendAskAceMessageAction({ ...context, conversationId, message: trimmed });
-      if (r.conversationId) setConversationId(r.conversationId);
-      if (r.ok && r.reply) {
-        setMessages((m) => [
-          ...m,
-          { id: `${localId}-reply`, role: "ASSISTANT", content: r.reply!.content, isMock: r.reply!.isMock, guidedRedirect: r.reply!.guidedRedirect, citations: r.reply!.citations },
-        ]);
-      } else {
-        setError(r.error ?? "Something went wrong. Try again.");
+      try {
+        const r = await sendAskAceMessageAction({ ...context, conversationId, message: trimmed });
+        if (r.conversationId) setConversationId(r.conversationId);
+        if (r.ok && r.reply) {
+          setMessages((m) => [
+            ...m,
+            { id: `${localId}-reply`, role: "ASSISTANT", content: r.reply!.content, isMock: r.reply!.isMock, guidedRedirect: r.reply!.guidedRedirect, citations: r.reply!.citations },
+          ]);
+        } else {
+          setError(r.error ?? "Something went wrong. Try again.");
+          if (!r.conversationId) {
+            setMessages((m) => m.filter((x) => x.id !== localId));
+            setInput((draft) => draft || trimmed);
+          }
+        }
+      } catch {
+        // Transport failure: the server may or may not have accepted the message.
+        setMessages((m) => m.filter((x) => x.id !== localId));
+        setInput((draft) => draft || trimmed);
+        setError("Could not confirm delivery. Your draft is still here. Check your connection; retrying may send the same message twice.");
       }
     });
   }
@@ -94,9 +110,15 @@ export function AskAceChat({ context, blurb }: { context: ChatContextInput; blur
   function clearChat() {
     if (!conversationId) return;
     startSend(async () => {
-      await deleteAskAceConversationAction(conversationId);
-      setMessages([]);
-      setConversationId(undefined);
+      try {
+        const result = await deleteAskAceConversationAction(conversationId);
+        if (!result.ok) { setError("Could not clear chat. Reopen Ask Ace and try again."); return; }
+        setMessages([]);
+        setConversationId(undefined);
+        setError(null);
+      } catch {
+        setError("Could not confirm chat deletion. Check your connection and reopen Ask Ace.");
+      }
     });
   }
 
@@ -179,6 +201,7 @@ export function AskAceChat({ context, blurb }: { context: ChatContextInput; blur
       >
         <textarea
           value={input}
+          readOnly={sending}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey) {
@@ -192,7 +215,7 @@ export function AskAceChat({ context, blurb }: { context: ChatContextInput; blur
           className="max-h-32 min-h-11 min-w-0 flex-1 resize-none rounded-md border bg-background px-3 py-2 text-base sm:text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           aria-label="Message Ace"
         />
-        <Button type="submit" size="icon" className="size-11" disabled={sending || !input.trim()} aria-label="Send">
+        <Button type="submit" size="icon" className="size-11" disabled={loading || sending || !input.trim()} aria-label="Send">
           <Send aria-hidden />
         </Button>
       </form>

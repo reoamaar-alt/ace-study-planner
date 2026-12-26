@@ -54,7 +54,8 @@ Create an account, then choose **High-school student** or **College student** un
 credentials are needed.
 
 - **Docker instead of `db:dev`:** `docker compose up -d db`.
-- **Windows on ARM:** first run `npm i --no-save --force @embedded-postgres/windows-x64`. Repeat it after any other `npm install`.
+- **Windows on ARM:** first run `npm i --no-save --force @embedded-postgres/windows-x64@18.4.0-beta.17`. Repeat it after any other `npm install`. The explicit version matches the lockfile.
+- **Existing PostgreSQL cluster:** UTF-8 is now explicit for newly initialized development clusters. Existing databases retain their original encoding; back up and migrate to a new UTF-8 cluster if necessary. Do not delete existing data.
 - **Cloud-synced folders:** set `PGDATA_DIR` to a folder that is not synced before running `db:dev`.
 
 ## Verified results
@@ -68,7 +69,7 @@ Latest local validation on 2026-12-26 (Linux, Node 24.24.0, locked dependencies)
 | `npm run lint` and `npm run typecheck` | No errors |
 | `npm run build` | Succeeded |
 | `node tests/http/student-smoke.mjs` (isolated loopback server) | 7 workflow checks passed; not a browser test |
-| `npm run test:e2e` | 67 discovered; not rerun because Chromium is unavailable. 65/65 was reported on 2026-12-22 before these changes |
+| `npm run test:e2e` | 69 discovered after follow-up; pending browser rerun. Independent Claude Code review of prior commit: 65 passed, 2 failed of 67. |
 
 See [responsive polish checkpoint](docs/RESPONSIVE_REVIEW.md) for contrast measurements, device test cases and outstanding browser checks. See [grade-engine reliability experiments](docs/GRADE_RELIABILITY.md) for exact before/after measures and test methodology; [code walkthrough](docs/LEARN_THE_CODE.md) for learning exercises and [proposed student pilot](docs/STUDENT_PILOT.md) for the opt-in validation plan.
 

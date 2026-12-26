@@ -103,7 +103,7 @@ export default async function CoursePage({ params }: { params: Params }) {
           </Alert>
         ) : null}
 
-        <section aria-label="Grades" className="grid gap-3 sm:grid-cols-3">
+        <section aria-label="Grades" className="grid grid-cols-1 gap-3 lg:grid-cols-3">
           {official ? <OfficialGrade score={official.score} grade={official.grade} size="lg" /> : <NoOfficialGrade />}
           <EstimateGrade percent={estimate.percent} letter={estimate.letter} confidence={estimate.confidence} size="lg" />
           <div className="rounded-lg border px-3 py-2" data-testid="range">
@@ -126,7 +126,7 @@ export default async function CoursePage({ params }: { params: Params }) {
             {estimate.groups.length === 0 ? (
               <p className="text-sm text-muted-foreground">Your school system didn&apos;t share assignment groups for this course.</p>
             ) : (
-              <div className="overflow-x-auto">
+              <div className="max-w-full overflow-x-auto" role="region" aria-label="Grade breakdown, scroll horizontally if needed" tabIndex={0}>
                 <table className="w-full min-w-[420px] text-left text-sm" data-testid="group-table">
                   <caption className="sr-only">Grade by category</caption>
                   <thead>

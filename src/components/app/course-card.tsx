@@ -28,7 +28,7 @@ export function CourseCard({ course }: { course: CourseCardView }) {
   const incomplete = c.warnings.length > 0;
   return (
     <article
-      className="relative flex flex-col gap-4 rounded-xl border bg-card p-5 shadow-sm transition-shadow focus-within:ring-2 focus-within:ring-ring hover:shadow-md"
+      className="relative flex min-w-0 flex-col gap-4 rounded-xl border bg-card p-4 sm:p-5 shadow-sm transition-shadow focus-within:ring-2 focus-within:ring-ring hover:shadow-md"
       aria-labelledby={`course-${c.id}`}
       data-testid="course-card"
     >
@@ -46,7 +46,7 @@ export function CourseCard({ course }: { course: CourseCardView }) {
         </Badge>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 min-[390px]:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-3">
         {c.official ? <OfficialGrade score={c.official.score} grade={c.official.grade} /> : <NoOfficialGrade />}
         <EstimateGrade percent={c.estimate.percent} letter={c.estimate.letter} confidence={c.estimate.confidence} />
       </div>
@@ -74,7 +74,7 @@ export function CourseCard({ course }: { course: CourseCardView }) {
         </p>
         {c.next ? (
           <div className="space-y-0.5">
-            <p className="leading-snug font-medium">{c.next.name}</p>
+            <p className="leading-snug font-medium [overflow-wrap:anywhere]">{c.next.name}</p>
             <p className="flex flex-wrap items-center gap-x-2 text-muted-foreground">
               <Badge variant="secondary">{c.next.kindLabel}</Badge>
               <LocalTime iso={c.next.dueAt} mode="relative" className="font-medium text-foreground" />
@@ -123,7 +123,7 @@ export function CourseCardSkeleton() {
         <div className="h-5 w-2/3 animate-pulse rounded bg-muted" />
         <div className="h-3 w-1/3 animate-pulse rounded bg-muted" />
       </div>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 min-[390px]:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-3">
         <div className="h-16 animate-pulse rounded-lg bg-muted" />
         <div className="h-16 animate-pulse rounded-lg bg-muted" />
       </div>

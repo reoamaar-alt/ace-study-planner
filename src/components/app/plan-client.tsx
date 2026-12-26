@@ -106,13 +106,13 @@ function MathDetails({ assumptions, warnings }: { assumptions: string[]; warning
 }
 
 function ResultBanner({ tone, icon, title, children }: { tone: "good" | "need" | "bad" | "neutral"; icon: React.ReactNode; title: React.ReactNode; children?: React.ReactNode }) {
-  const toneCls = { good: "bg-success-soft", need: "bg-secondary", bad: "bg-danger-soft", neutral: "bg-muted" }[tone];
+  const toneCls = { good: "bg-success-soft text-foreground", need: "bg-secondary text-secondary-foreground", bad: "bg-danger-soft text-foreground", neutral: "bg-muted text-foreground" }[tone];
   return (
     <div className={`flex gap-3 rounded-lg p-3 ${toneCls}`} role="status" data-testid="result-banner">
       <div className="mt-0.5 shrink-0 [&>svg]:size-5">{icon}</div>
-      <div className="space-y-1 text-sm">
+      <div className="min-w-0 space-y-1 text-sm [overflow-wrap:anywhere]">
         <p className="text-base leading-snug font-semibold">{title}</p>
-        {children ? <div className="text-muted-foreground">{children}</div> : null}
+        {children ? <div>{children}</div> : null}
       </div>
     </div>
   );

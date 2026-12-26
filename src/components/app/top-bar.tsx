@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Plug, Settings } from "lucide-react";
+import { Plug, Settings, TriangleAlert } from "lucide-react";
 import { AskAceLauncher } from "@/components/ai/ask-ace-launcher";
 import { Logo } from "@/components/app/misc";
 import { ProfileMenu } from "@/components/app/profile-menu";
@@ -64,6 +64,11 @@ export function TopBar({ user, connections }: { user: TopBarUser; connections: T
           <ProfileMenu name={user.displayName} email={user.email} />
         </div>
       </div>
+      {status.tone === "danger" || status.tone === "warning" ? (
+        <div className="mx-auto flex max-w-6xl justify-end px-3 pb-2 sm:px-6 lg:hidden" data-testid="compact-sync-warning">
+          <Badge variant={status.tone}><TriangleAlert aria-hidden />{status.text}</Badge>
+        </div>
+      ) : null}
     </header>
   );
 }

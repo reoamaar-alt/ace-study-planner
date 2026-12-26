@@ -39,7 +39,9 @@ test.describe("Ask Ace: global and course chat", () => {
     await card(page, "Algebra II").getByRole("link", { name: /Algebra II/ }).click();
     await page.getByRole("link", { name: "Unit 5 Test: Quadratic Functions" }).first().click();
 
-    await page.getByTestId("ask-ace-button").last().click();
+    await expect(page).toHaveURL(/\/assignments\//);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Unit 5 Test: Quadratic Functions");
+    await page.locator("main").getByTestId("ask-ace-button").click();
     const panel = page.getByTestId("ask-ace-panel");
     await expect(panel).toContainText("Unit 5 Test: Quadratic Functions");
     await panel.getByTestId("quick-action").filter({ hasText: "Explain this assignment" }).click();
@@ -47,6 +49,25 @@ test.describe("Ask Ace: global and course chat", () => {
     const assistantMsg = panel.locator('[data-testid="chat-message"][data-role="ASSISTANT"]').last();
     await expect(assistantMsg).toBeVisible();
     await expect(panel.getByTestId("citations").last()).toContainText("Assignment instructions");
+  });
+
+  test("offline send keeps the draft and chat panel visible", async ({ page }) => {
+    await signUp(page);
+    await connectSample(page);
+    await page.getByTestId("ask-ace-button").first().click();
+    const panel = page.getByTestId("ask-ace-panel");
+    await expect(panel.getByTestId("quick-action").first()).toBeVisible();
+    const draft = "Please explain quadratic functions.";
+    await panel.getByRole("textbox", { name: "Message Ace" }).fill(draft);
+    await page.context().setOffline(true);
+    try {
+      await panel.getByRole("button", { name: "Send" }).click();
+      await expect(panel.getByRole("alert")).toContainText("Could not confirm delivery");
+      await expect(panel.getByRole("textbox", { name: "Message Ace" })).toHaveValue(draft);
+      await expect(panel).toBeVisible();
+    } finally {
+      await page.context().setOffline(false);
+    }
   });
 
   test("clearing a chat empties it back to the quick-action starting state", async ({ page }) => {

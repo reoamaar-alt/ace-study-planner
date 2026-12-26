@@ -18,7 +18,7 @@ function SheetContent({ className, children, side = "right", ...props }: React.C
         className={cn(
           "fixed z-50 flex flex-col gap-0 bg-background shadow-lg outline-none",
           side === "right" &&
-            "inset-y-0 right-0 h-dvh w-full max-w-md border-l data-[state=open]:animate-in data-[state=open]:slide-in-from-right data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right",
+            "inset-y-0 right-0 h-dvh w-[min(100%,100dvw)] max-w-md min-w-0 border-l data-[state=open]:animate-in data-[state=open]:slide-in-from-right data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right",
           side === "bottom" &&
             "inset-x-0 bottom-0 max-h-[85dvh] rounded-t-xl border-t data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom",
           className,

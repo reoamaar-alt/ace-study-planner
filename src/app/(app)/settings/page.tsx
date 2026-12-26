@@ -69,7 +69,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: SP 
             <CardTitle className="text-base">Account</CardTitle>
           </CardHeader>
           <CardContent>
-            <dl className="grid gap-3 text-sm sm:grid-cols-3">
+            <dl className="grid grid-cols-1 gap-3 text-sm lg:grid-cols-3">
               <div>
                 <dt className="text-muted-foreground">Name</dt>
                 <dd className="font-medium">{user.displayName}</dd>
@@ -172,9 +172,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: SP 
             <CardDescription>What Ace&apos;s AI features can see, and how to clear them.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="flex items-center gap-2 text-sm">
+            <div className="flex flex-wrap items-center gap-2 text-sm">
               <span className="text-muted-foreground">AI provider:</span>
-              {isRealAIConfigured() ? <Badge variant="success">Live (Anthropic)</Badge> : <Badge variant="muted">Demo mode — no API key configured</Badge>}
+              {isRealAIConfigured() ? <Badge variant="success">Live (Anthropic)</Badge> : <Badge variant="muted" className="max-w-full whitespace-normal">Demo mode — no API key configured</Badge>}
               {isSingleAccountMode() ? <Badge variant="warning">Single-account mode: locked to demo</Badge> : null}
             </div>
             <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">

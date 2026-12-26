@@ -164,13 +164,14 @@ function WeightedCategoriesTab() {
   const updateRow = (id: number, patch: Partial<CategoryRow>) => setRows((r) => r.map((x) => (x.id === id ? { ...x, ...patch } : x)));
   const removeRow = (id: number) => setRows((r) => r.filter((x) => x.id !== id));
   const weightTotal = rows.reduce((s, r) => s + (num(r.weight) ?? 0), 0);
+  const weightsOver100 = weightTotal > 100.01;
 
   return (
     <div className="space-y-4">
       <ul className="space-y-2" data-testid="category-rows">
         {rows.map((r, i) => (
           <li key={r.id} className="flex flex-wrap items-end gap-2">
-            <div className="min-w-32 flex-1 space-y-1.5">
+            <div className="min-w-0 flex-1 basis-32 space-y-1.5">
               <Label htmlFor={`cat-name-${r.id}`}>{i === 0 ? "Category name" : `Category ${i + 1} name`}</Label>
               <Input id={`cat-name-${r.id}`} value={r.name} onChange={(e) => updateRow(r.id, { name: e.target.value })} placeholder={`Category ${i + 1}`} />
             </div>
@@ -185,8 +186,10 @@ function WeightedCategoriesTab() {
       <Button type="button" variant="outline" size="sm" onClick={addRow}>
         <Plus aria-hidden /> Add a category
       </Button>
-      {Math.abs(weightTotal - 100) > 0.01 ? (
-        <p className="text-xs text-muted-foreground">Weights add up to {weightTotal}%. That&apos;s fine — categories without a score yet are left out and the rest are rescaled.</p>
+      {weightsOver100 ? (
+        <p role="alert" className="text-sm text-warning">Weights add up to {weightTotal}%, exceeding 100%. Check your syllabus; the calculation below is a normalized estimate, not necessarily your school&apos;s grade.</p>
+      ) : Math.abs(weightTotal - 100) > 0.01 ? (
+        <p className="text-xs text-muted-foreground">Weights add up to {weightTotal}%. Categories without a score yet are excluded and active weights are rescaled.</p>
       ) : null}
       <ResultCard tone="neutral" title={<>Current calculated grade: {formatPercent(result.percent, 2)} {result.letter ?? ""}</>} testId="weighted-result">
         {result.percent === null ? <p>Enter a score for at least one category.</p> : null}

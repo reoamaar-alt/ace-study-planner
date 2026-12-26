@@ -82,6 +82,15 @@ test.describe("redesign: calculator-first home", () => {
     await expect(page).toHaveURL(/\/$/);
   });
 
+  test("weighted calculator warns about weights exceeding 100%", async ({ page }) => {
+    await page.goto("/");
+    const calc = page.getByTestId("manual-calculator");
+    await calc.getByRole("tab", { name: "Weighted categories" }).click();
+    await calc.getByLabel("Weight", { exact: true }).first().fill("37");
+    await expect(calc.getByRole("alert").filter({ hasText: "exceeding 100%" })).toContainText("117%");
+    await expect(calc.getByText("That's fine", { exact: false })).toHaveCount(0);
+  });
+
   test("the same calculator is also available signed in, on the dashboard, requiring no extra setup", async ({ page }) => {
     await signUpAndConnect(page, "high-school");
     const calc = page.getByTestId("dashboard-calculator").getByTestId("manual-calculator");

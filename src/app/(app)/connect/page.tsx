@@ -103,7 +103,7 @@ export default async function ConnectPage({ searchParams }: { searchParams: SP }
           </Card>
         ) : null}
 
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <Card data-testid="provider-canvas">
             <CardHeader>
               <div className="flex items-start justify-between gap-2">
@@ -122,7 +122,7 @@ export default async function ConnectPage({ searchParams }: { searchParams: SP }
                   <Info aria-hidden />
                   <AlertTitle>Canvas isn&apos;t configured on this server</AlertTitle>
                   <AlertDescription>
-                    <p>An administrator needs to add Canvas developer-key credentials. Until then you can try everything with the sample school. Setup steps are in docs/CANVAS_INTEGRATION.md.</p>
+                    <p>An administrator needs to add Canvas developer-key credentials. Until then you can try everything with the sample school. Setup steps are in <span className="[overflow-wrap:anywhere]">docs/CANVAS_INTEGRATION.md</span>.</p>
                   </AlertDescription>
                 </Alert>
               ) : null}
@@ -140,7 +140,7 @@ export default async function ConnectPage({ searchParams }: { searchParams: SP }
             </CardHeader>
             <CardContent className="space-y-3">
               <p className="text-sm text-muted-foreground">All names, courses and grades are fictional. Nothing is sent to any real school. Choosing another persona replaces the sample courses.</p>
-              <div className="flex flex-col gap-2 sm:flex-row">
+              <div className="flex flex-col gap-2 xl:flex-row">
                 <form action={connectSampleAction} className="flex-1">
                   <input type="hidden" name="persona" value="high-school" />
                   <SubmitButton className="w-full" variant="secondary" pendingText="Loading…">
@@ -157,7 +157,7 @@ export default async function ConnectPage({ searchParams }: { searchParams: SP }
             </CardContent>
           </Card>
 
-          <Card className="opacity-90 md:col-span-2" data-testid="provider-infinite-campus" aria-disabled="true">
+          <Card className="opacity-90 lg:col-span-2" data-testid="provider-infinite-campus" aria-disabled="true">
             <CardHeader>
               <div className="flex items-start justify-between gap-2">
                 <CardTitle>{infiniteCampus.name}</CardTitle>

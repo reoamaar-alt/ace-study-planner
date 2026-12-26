@@ -6,7 +6,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 
 // Windows on ARM64 runs the x64 Postgres binaries through emulation; the package only knows x64.
-// (Install them with: npm i -D --force @embedded-postgres/windows-x64)
+// (Install them with: npm i --no-save --force @embedded-postgres/windows-x64@18.4.0-beta.17)
 if (process.platform === "win32" && process.arch === "arm64") {
   Object.defineProperty(process, "arch", { value: "x64" });
 }
@@ -20,6 +20,8 @@ const pg = new EmbeddedPostgres({
   password: "gradepath",
   port: PORT,
   persistent: true,
+  // New clusters must store international names and multilingual assignment text.
+  initdbFlags: ["--encoding=UTF8", "--locale=C"],
 });
 
 const fresh = !existsSync(path.join(dataDir, "PG_VERSION"));

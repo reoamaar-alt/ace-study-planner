@@ -44,3 +44,17 @@ The new tests exercise 320px portrait, 640×320 landscape, and 768/1024/1440px w
 - Run the browser suite and fix any regressions. Inspect screenshots at narrow phone, tablet and laptop widths in light/dark settings; manually verify zoom, keyboard navigation, focus, virtual keyboard and screen-reader labeling.
 - Test real iOS Safari and Android Chrome on device; desktop Chrome plus Firefox/Safari where available. Verify grade entry, calculator, course/plan, Ask Ace, account settings and sample connection, including error/empty states.
 - Proceed only with the approved [sample-only pilot](STUDENT_PILOT.md); no real-school credentials or deployment are authorized by this checkpoint. Record actual feedback and retest fixes.
+
+
+## Independent browser review and follow-up (2026-12-26)
+
+Amaar supplied a summary of Claude Code's independent review of commit `ad949e7` on Windows ARM. The reviewer reported 65/67 Playwright passes, reproducing 6px document overflow on signup/connect and 69px overflow on dashboard/courses at 320px, with Ask Ace controls offscreen. The assignment-scoped chat test was flaky. The review also reported hidden sync errors on compact headers, offline chat failure, misleading >100% weighted-calculator messaging, contrast and keyboard scrolling issues. The full 20-finding report and 303 screenshots have **not** been inspected by the engineering executor.
+
+Follow-up changes:
+- Shrinkable grid/card/alert tracks and wrapping labels, compact single-column course/connect layouts and narrower card padding; preserve visible grade/status text instead of clipping the document. Sheet width remains bounded to the dynamic viewport. Settings destructive controls can wrap.
+- Visible compact sync failure/reconnect warning; retain normal desktop status. More reliable scoped chat test waits for assignment navigation.
+- Catch chat transport errors and restore unsent draft; warn that delivery is uncertain and a retry may duplicate it. Handle load/clear failures without unmounting the panel.
+- Explicit secondary foreground for planner result banners, keyboard-focusable grade table scroll region, and caution when weight total exceeds 100%. Grade engine unchanged.
+- Pin Windows ARM optional binary to locked PostgreSQL 18.4.0-beta.17; explicit UTF8 and C locale on **new** development clusters only. Existing clusters untouched; C locale uses deterministic byte-wise collation.
+
+Local follow-up: 294/294 unit, 64/64 integration, build, typecheck, lint, 7/7 HTTP smoke checks passed. Fresh development cluster initialized with the new flags; direct loopback PostgreSQL start (Unix sockets restricted in this executor) confirmed UTF8 and exact mixed Urdu/Japanese/accented/emoji text round trip. Windows setup itself was not retested. 69 browser cases discovered after adding offline-send and weight-warning cases and extending mobile tests. Chromium still absent here; **whether the reported visual issues are resolved and all 69 tests pass is pending independent rerun**. Re-run the original audit at the five widths and both themes, attach before/after screenshots and actual test results; inspect the full findings report to identify remaining work. No merge, deployment or pilot recruitment.
