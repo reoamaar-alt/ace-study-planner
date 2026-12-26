@@ -336,7 +336,7 @@ export function minimumToPass(
   const ids = remainingItems(course, ctx.overrides).map((i) => i.id);
   if (ids.length === 0) {
     const now = evaluate(course, ctx.options ?? {}, { overrides: ctx.overrides });
-    const ok = now.percent !== null && now.percent >= passingPercent;
+    const ok = now.rawPercent !== null && meets(now.rawPercent, passingPercent, ctx.options ?? {});
     return {
       status: now.percent === null ? "not-computable" : ok ? "secured" : "impossible",
       target: passingPercent,
@@ -345,7 +345,7 @@ export function minimumToPass(
       perItem: [],
       gradeIfZero: now.percent,
       gradeIfFull: now.percent,
-      assumptions: ["No graded work remains, so the grade can no longer change."],
+      assumptions: ["No graded work remains, so the grade can no longer change. The unrounded grade is compared with the passing threshold."],
       warnings: now.warnings,
     };
   }
@@ -440,8 +440,9 @@ export function requiredOnFinalExam(input: FinalExamInput): FinalExamResult {
   const assumptions = [
     `The final exam is worth ${round2(weightPercent)}% of the course grade; everything before it is worth ${round2(100 - weightPercent)}% and stays at ${round2(currentPercent)}%.`,
     "Formula: course = (1 − weight) × current + weight × exam.",
+    "No rounding in your favour is assumed: the unrounded grade must reach the target.",
   ];
-  const bad = ![currentPercent, weightPercent, target].every(Number.isFinite) || weightPercent < 0 || weightPercent > 100;
+  const bad = ![currentPercent, weightPercent, target, maxExam].every(Number.isFinite) || weightPercent < 0 || weightPercent > 100 || maxExam < 0;
   if (bad) {
     return {
       status: "not-computable",
@@ -449,7 +450,7 @@ export function requiredOnFinalExam(input: FinalExamInput): FinalExamResult {
       gradeIfZero: NaN,
       gradeIfMax: NaN,
       assumptions,
-      warnings: [{ code: "invalid-input", severity: "warning", message: "Enter a final-exam weight between 0% and 100%." }],
+      warnings: [{ code: "invalid-input", severity: "warning", message: "Enter finite grades and an exam maximum of at least 0%, with a final-exam weight between 0% and 100%." }],
     };
   }
   const w = weightPercent / 100;
@@ -457,15 +458,16 @@ export function requiredOnFinalExam(input: FinalExamInput): FinalExamResult {
   const gradeIfMax = (1 - w) * currentPercent + w * maxExam;
   const r = { gradeIfZero: round2(gradeIfZero), gradeIfMax: round2(gradeIfMax), assumptions, warnings };
   if (w === 0) {
-    const ok = roundPercent(currentPercent) >= target;
+    const ok = meets(currentPercent, target, {});
     return { ...r, status: ok ? "secured" : "no-effect", requiredExamPercent: ok ? 0 : null };
   }
-  if (roundPercent(gradeIfZero) >= target - EPS) return { ...r, status: "secured", requiredExamPercent: 0 };
-  if (roundPercent(gradeIfMax) < target - EPS) return { ...r, status: "impossible", requiredExamPercent: null };
+  if (meets(gradeIfZero, target, {})) return { ...r, status: "secured", requiredExamPercent: 0 };
+  if (!meets(gradeIfMax, target, {})) return { ...r, status: "impossible", requiredExamPercent: null };
   let need = ceilTo((target - (1 - w) * currentPercent) / w);
   // Guard against rounding edge cases.
-  while (roundPercent((1 - w) * currentPercent + w * need) < target - EPS && need < maxExam) need = ceilTo(need + 0.01);
+  while (!meets((1 - w) * currentPercent + w * need, target, {}) && need < maxExam) need = ceilTo(need + 0.01);
   return { ...r, status: "achievable", requiredExamPercent: Math.min(maxExam, need) };
 }
 
 export { letterFor, DEFAULT_SCALE };
+
