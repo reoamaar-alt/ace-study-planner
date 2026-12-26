@@ -29,8 +29,8 @@ const UNGROUPED = "__ungrouped__";
 /** How an item participates in the calculation. */
 export function classifyItem(item: GradeItem, overrides?: Record<string, number>): ItemStatus {
   if (item.omitFromFinal) return "excluded";
-  if (overrides && Object.prototype.hasOwnProperty.call(overrides, item.id)) return "hypothetical";
   if (item.excused) return "excused";
+  if (overrides && Object.prototype.hasOwnProperty.call(overrides, item.id)) return "hypothetical";
   if (item.score !== null && item.score !== undefined) return "graded";
   if (item.missing) return "missing";
   return "pending";
@@ -310,3 +310,4 @@ export function compareWithOfficial(estimate: GradeResult, officialPercent: numb
       : null,
   };
 }
+

@@ -22,3 +22,14 @@ The added regression test uses a fixed seed and an independent exhaustive oracle
 | Targeted grade tests passing (including new tests) | 90/97 | 97/97 |
 
 Measured using Node 24.24.0 and Vitest 5.0.1 with an isolated Vitest config targeting the grade tests and resolving the existing @ alias. A scoped strict TypeScript check of the grade modules and their tests also passed. No LMS, database, network or browser required. These are synthetic regression cases, not observed student outcomes or a claim of universal grade accuracy. The existing drop-highest approximation and LMS-specific grading policies are unchanged.
+
+## Follow-up: input boundaries and weighted grading
+
+A second regression pass added seven tests (six previously failing, one passing). The grade-engine suite now passes 104/104 (98/104 with the new tests against the preceding PR commit). A scoped strict TypeScript check also passed.
+
+- Excused assignments cannot be revived by a what-if override, consistent with the LMS exclusion rule.
+- Nonfinite targets are rejected (NaN and positive/negative infinity).
+- Average projections deduplicate selected assignment IDs and cap each recommendation at the assignment's actual maximum, even for a fractional-point assignment.
+- A fixed-seed independent weighted-course formula verifies 300 generated scenarios under both missing-as-zero and missing-as-ignored policies (600 comparisons), with excused and pending work excluded. All passed before and after.
+
+These are pure engine checks, not live Canvas verification.

@@ -196,11 +196,12 @@ export function requiredScoreForTarget(
     warnings: [{ code, severity: "warning", message }],
   });
 
+  if (!Number.isFinite(target)) return fail("invalid-target", "Enter a finite target percentage.");
   if (!item) return fail("unknown-item", "That assignment isn't part of this course.");
   const status = classifyItem(item, ctx.overrides);
   if (status === "graded") return fail("already-graded", "This assignment is already graded.");
   if (status === "excused" || status === "excluded") return fail("not-counted", "This assignment doesn't count toward the grade.");
-  if (item.pointsPossible <= 0) {
+  if (!Number.isFinite(item.pointsPossible) || item.pointsPossible <= 0) {
     return fail("zero-points", "This assignment is worth 0 points, so it can't be solved for a required score.");
   }
 
@@ -270,9 +271,9 @@ export function requiredAverageForTarget(
   ctx: RequirementContext = {},
 ): RequiredAverageResult {
   const options = ctx.options ?? {};
-  const chosen = itemIds
+  const chosen = [...new Set(itemIds)]
     .map((id) => course.items.find((i) => i.id === id))
-    .filter((i): i is GradeItem => !!i && i.pointsPossible > 0)
+    .filter((i): i is GradeItem => !!i && Number.isFinite(i.pointsPossible) && i.pointsPossible > 0)
     .filter((i) => {
       const s = classifyItem(i, ctx.overrides);
       return s === "pending" || s === "missing";
@@ -288,6 +289,7 @@ export function requiredAverageForTarget(
     assumptions: [],
     warnings: [],
   };
+  if (!Number.isFinite(target)) return { ...base, warnings: [{ code: "invalid-target", severity: "warning", message: "Enter a finite target percentage." }] };
   if (chosen.length === 0) {
     return { ...base, warnings: [{ code: "nothing-remaining", severity: "info", message: "There is no remaining graded work to solve for." }] };
   }
@@ -314,7 +316,7 @@ export function requiredAverageForTarget(
   if (atZero === null || atFull === null) return common;
 
   const perItem = (p: number) =>
-    chosen.map((i) => ({ id: i.id, name: i.name, pointsPossible: i.pointsPossible, requiredScore: ceilTo((p / 100) * i.pointsPossible) }));
+    chosen.map((i) => ({ id: i.id, name: i.name, pointsPossible: i.pointsPossible, requiredScore: Math.min(i.pointsPossible, ceilTo((p / 100) * i.pointsPossible)) }));
 
   if (atFull - atZero < EPS) {
     const ok = meets(atZero, target, options);
@@ -334,6 +336,7 @@ export function minimumToPass(
   ctx: RequirementContext = {},
 ): RequiredAverageResult {
   const ids = remainingItems(course, ctx.overrides).map((i) => i.id);
+  if (!Number.isFinite(passingPercent)) return requiredAverageForTarget(course, ids, passingPercent, ctx);
   if (ids.length === 0) {
     const now = evaluate(course, ctx.options ?? {}, { overrides: ctx.overrides });
     const ok = now.rawPercent !== null && meets(now.rawPercent, passingPercent, ctx.options ?? {});
