@@ -33,3 +33,12 @@ A second regression pass added seven tests (six previously failing, one passing)
 - A fixed-seed independent weighted-course formula verifies 300 generated scenarios under both missing-as-zero and missing-as-ignored policies (600 comparisons), with excused and pending work excluded. All passed before and after.
 
 These are pure engine checks, not live Canvas verification.
+
+## Full-checkout verification
+
+All 195 tracked files at the follow-up commit were retrieved and checked against GitHub blob hashes. Installed locked dependencies using `npm ci`. On Linux, Node 24.24.0, Vitest 5.1.2:
+
+- `npm run test:unit`: 260/260 passed (12 files).
+- `npm run test:integration`: 63/63 passed (7 files) on an isolated local PostgreSQL 18.4 database initialized with fictional test data. Startup required disabling Unix socket creation in this executor; no live database or credentials were used.
+- `npm run build`: successful with a local placeholder database URL. `npm run typecheck` and `npm run lint`: exit 0.
+- Playwright browser tests not rerun: Chromium download returned HTTP 403, and the supplied Chromium launcher pointed to a missing executable. No current e2e pass is claimed.

@@ -59,15 +59,17 @@ credentials are needed.
 
 ## Verified results
 
-Run on this copy of the code on 2026-12-22 (Windows 11 on ARM, Node 24):
+Latest local validation on 2026-12-25 (Linux, Node 24.24.0, locked dependencies):
 
 | Check | Result |
 | --- | --- |
-| `npm run test:unit` | 246 of 246 passed |
-| `npm run test:integration` (real PostgreSQL) | 63 of 63 passed |
-| `npm run test:e2e` (Chromium, desktop and mobile) | 65 of 65 passed |
+| `npm run test:unit` | 260 of 260 passed (12 files) |
+| `npm run test:integration` (isolated PostgreSQL 18.4) | 63 of 63 passed (7 files) |
 | `npm run lint` and `npm run typecheck` | No errors |
 | `npm run build` | Succeeded |
+| `npm run test:e2e` | Not rerun: Chromium download blocked; 65/65 was reported on 2026-12-22 before these changes |
+
+See [grade-engine reliability experiments](docs/GRADE_RELIABILITY.md) for exact before/after measures and test methodology; [code walkthrough](docs/LEARN_THE_CODE.md) for learning exercises and [proposed student pilot](docs/STUDENT_PILOT.md) for the opt-in validation plan.
 
 For the end-to-end tests, run `npx playwright install chromium` and `npm run build` first.
 
