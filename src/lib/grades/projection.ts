@@ -5,10 +5,9 @@ import type { Baseline, GradeCourse, GradeItem, GradeOptions, GradeResult, Grade
 /**
  * Projection & "what do I need?" maths.
  *
- * Key property used by the solvers: with everything else fixed, the course percentage is
- * monotonically NON-DECREASING in the score of any one counted assignment (including with drop
- * rules and rescaled weights). That makes bisection exact and robust for every course shape,
- * instead of a closed form that only works for one shape.
+ * Bisection requires a non-decreasing course grade as a score increases.
+ * Unequal-point drop rules can violate this condition when the retained
+ * denominator changes. Unsupported shapes are reported rather than guessed.
  */
 
 export interface ScenarioInput {
@@ -76,18 +75,43 @@ export function projectFinalGrade(course: GradeCourse, scenario: ScenarioInput =
   return { ...result, baselineDescription: description };
 }
 
+/**
+ * Conservative monotonicity guard. In a points course, dropping unequal-point
+ * work changes the course-wide denominator. In a weighted course, drop-lowest
+ * alone maximizes each group's ratio, but subsequent drop-highest selection
+ * can introduce discontinuities. Equal-point drops keep denominators fixed.
+ * Consider all non-excluded group entries, even if some are not yet graded.
+ */
+export function hasNonMonotonicDropRisk(course: GradeCourse, changingIds: readonly string[]): boolean {
+  const changing = new Set(changingIds);
+  const weighted = course.scheme === "weighted" && course.groups.some((g) => (g.weight ?? 0) > 0);
+  return course.groups.some((g) => {
+    if (weighted && !(g.weight && g.weight > 0)) return false;
+    if (!((g.dropHighest ?? 0) >= 1 || (!weighted && (g.dropLowest ?? 0) >= 1))) return false;
+    const items = course.items.filter((i) => i.groupId === g.id && !i.excused && !i.omitFromFinal);
+    if (!items.some((i) => changing.has(i.id))) return false;
+    const caps = new Set(items.filter((i) => !i.extraCredit && i.pointsPossible > 0).map((i) => i.pointsPossible));
+    return caps.size > 1;
+  });
+}
+
+const DROP_RISK_MESSAGE = "Unequal-point drop rules can make the grade decrease as a score rises. Ace cannot safely calculate a required score or guaranteed range for this setup. Try individual hypothetical scores instead.";
+
 export interface Bounds {
   current: GradeResult;
+  /** Whether the endpoint scenarios are guaranteed extrema. */
+  endpointsAreBounds: boolean;
   /** Everything still open scores 0. */
   worst: GradeResult;
   /** Everything still open scores full marks. */
   best: GradeResult;
 }
 
-/** Best/worst case with hypothetical scores held fixed. */
+/** Endpoint scenarios with hypothetical scores held fixed; extrema only if endpointsAreBounds. */
 export function gradeBounds(course: GradeCourse, overrides?: Record<string, number>, options: GradeOptions = {}): Bounds {
   return {
     current: evaluate(course, options, { overrides }),
+    endpointsAreBounds: !hasNonMonotonicDropRisk(course, remainingItems(course, overrides).map((i) => i.id)),
     worst: gradeWithFill(course, options, overrides, 0, "Every remaining assignment is assumed to score 0%."),
     best: gradeWithFill(course, options, overrides, 100, "Every remaining assignment is assumed to score 100%."),
   };
@@ -95,14 +119,16 @@ export function gradeBounds(course: GradeCourse, overrides?: Record<string, numb
 
 /** Highest grade still mathematically possible (all open work at full marks). */
 export function maxPossibleGrade(course: GradeCourse, overrides?: Record<string, number>, options: GradeOptions = {}) {
-  const r = gradeBounds(course, overrides, options).best;
-  return { percent: r.percent, letter: r.letter, result: r };
+  const bounds = gradeBounds(course, overrides, options);
+  const r = bounds.best;
+  return { percent: bounds.endpointsAreBounds ? r.percent : null, letter: bounds.endpointsAreBounds ? r.letter : null, result: bounds.endpointsAreBounds ? r : null };
 }
 
 /** Lowest grade still possible (all open work at zero). */
 export function minPossibleGrade(course: GradeCourse, overrides?: Record<string, number>, options: GradeOptions = {}) {
-  const r = gradeBounds(course, overrides, options).worst;
-  return { percent: r.percent, letter: r.letter, result: r };
+  const bounds = gradeBounds(course, overrides, options);
+  const r = bounds.worst;
+  return { percent: bounds.endpointsAreBounds ? r.percent : null, letter: bounds.endpointsAreBounds ? r.letter : null, result: bounds.endpointsAreBounds ? r : null };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -205,6 +231,8 @@ export function requiredScoreForTarget(
     return fail("zero-points", "This assignment is worth 0 points, so it can't be solved for a required score.");
   }
 
+  if (hasNonMonotonicDropRisk(course, [itemId])) return fail("non-monotonic-drops", DROP_RISK_MESSAGE);
+
   const overrides = { ...(ctx.overrides ?? {}) };
   delete overrides[itemId];
   const { percent: fill, description } = resolveBaseline(course, overrides, ctx.baseline ?? "current-average", options);
@@ -292,6 +320,10 @@ export function requiredAverageForTarget(
   if (!Number.isFinite(target)) return { ...base, warnings: [{ code: "invalid-target", severity: "warning", message: "Enter a finite target percentage." }] };
   if (chosen.length === 0) {
     return { ...base, warnings: [{ code: "nothing-remaining", severity: "info", message: "There is no remaining graded work to solve for." }] };
+  }
+
+  if (hasNonMonotonicDropRisk(course, chosen.map((i) => i.id))) {
+    return { ...base, warnings: [{ code: "non-monotonic-drops", severity: "warning", message: DROP_RISK_MESSAGE }] };
   }
 
   const overrides = { ...(ctx.overrides ?? {}) };
@@ -387,6 +419,7 @@ export function rankImpact(
 
   const out: ImpactEntry[] = [];
   for (const { item, status } of candidates) {
+    if (hasNonMonotonicDropRisk(course, [item.id])) continue;
     const overrides = { ...(ctx.overrides ?? {}) };
     delete overrides[item.id];
     const { percent: fill, description } = resolveBaseline(course, overrides, ctx.baseline ?? "current-average", options);

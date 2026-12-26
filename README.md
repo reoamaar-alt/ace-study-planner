@@ -63,7 +63,7 @@ Latest local validation on 2026-12-25 (Linux, Node 24.24.0, locked dependencies)
 
 | Check | Result |
 | --- | --- |
-| `npm run test:unit` | 260 of 260 passed (12 files) |
+| `npm run test:unit` | 266 of 266 passed (13 files) |
 | `npm run test:integration` (isolated PostgreSQL 18.4) | 63 of 63 passed (7 files) |
 | `npm run lint` and `npm run typecheck` | No errors |
 | `npm run build` | Succeeded |
@@ -81,7 +81,7 @@ Ace makes no FERPA or COPPA compliance claim and should not be used with real st
 
 ## Limitations
 
-- Grade estimates can differ from official grades, because schools apply rules the app cannot see.
+- Grade estimates can differ from official grades, because schools apply rules the app cannot see. The target solver and guaranteed range are intentionally unavailable for certain unequal-point drop rules; explicit what-if scenarios still work.
 - There is no password reset, email verification, or multi-factor sign-in.
 - Rate limits are kept in memory, so they only work with a single server.
 - The academic-integrity check uses pattern matching and can be bypassed.

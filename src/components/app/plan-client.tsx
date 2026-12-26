@@ -10,6 +10,7 @@ import {
   compareWithOfficial,
   evaluate,
   gradeBounds,
+  hasNonMonotonicDropRisk,
   minimumToPass,
   missingItems,
   projectFinalGrade,
@@ -154,7 +155,7 @@ function SingleResult({ r, name, target }: { r: RequiredScoreResult; name: strin
 
 function AverageResult({ r, target }: { r: RequiredAverageResult; target: number }) {
   if (r.status === "not-computable") {
-    return <ResultBanner tone="neutral" icon={<Info aria-hidden />} title="No remaining graded work">{r.warnings[0] ? <p>{r.warnings[0].message}</p> : null}</ResultBanner>;
+    return <ResultBanner tone="neutral" icon={<Info aria-hidden />} title="Cannot calculate required average">{r.warnings[0] ? <p>{r.warnings[0].message}</p> : null}</ResultBanner>;
   }
   if (r.status === "secured") {
     return <ResultBanner tone="good" icon={<CircleCheck aria-hidden />} title={<>{formatPercent(target, 0)} is secured across your remaining {r.itemIds.length} assignment{r.itemIds.length === 1 ? "" : "s"}</>} />;
@@ -330,7 +331,7 @@ export function PlanClient(p: PlanProps) {
             {projected.letter ? <span className="ml-1.5 text-base font-medium">{projected.letter}</span> : null}
           </div>
           <p className="text-xs text-muted-foreground">
-            Range {formatPercent(bounds.worst.percent, 0)}–{formatPercent(bounds.best.percent, 0)} · {projected.baselineDescription.replace("Remaining work without a hypothetical score is assumed to earn ", "remaining work at ").replace(/\.$/, "")}
+            {bounds.endpointsAreBounds ? <>Range {formatPercent(bounds.worst.percent, 0)}–{formatPercent(bounds.best.percent, 0)} · </> : "Range unavailable for unequal-point drop rules · "}{projected.baselineDescription.replace("Remaining work without a hypothetical score is assumed to earn ", "remaining work at ").replace(/\.$/, "")}
           </p>
         </div>
       </div>
@@ -403,13 +404,13 @@ export function PlanClient(p: PlanProps) {
             <hr />
             <dl className="grid grid-cols-2 gap-3 text-sm" data-testid="bounds">
               <div>
-                <dt className="text-muted-foreground">Highest still possible</dt>
+                <dt className="text-muted-foreground">{bounds.endpointsAreBounds ? "Highest still possible" : "If all remaining work earns 100%"}</dt>
                 <dd className="text-lg font-semibold tabular-nums">
                   {formatPercent(bounds.best.percent, 1)} {bounds.best.letter}
                 </dd>
               </div>
               <div>
-                <dt className="text-muted-foreground">Lowest possible</dt>
+                <dt className="text-muted-foreground">{bounds.endpointsAreBounds ? "Lowest possible" : "If all remaining work earns 0%"}</dt>
                 <dd className="text-lg font-semibold tabular-nums">
                   {formatPercent(bounds.worst.percent, 1)} {bounds.worst.letter}
                 </dd>
@@ -466,8 +467,11 @@ export function PlanClient(p: PlanProps) {
           </Section>
 
           <Section title="What moves your grade most" description="Remaining work ranked by how far one assignment can swing the course grade." testId="impact">
+            {hasNonMonotonicDropRisk(course, remaining.map((i) => i.id)) ? (
+              <p className="text-sm text-muted-foreground">Assignments affected by unequal-point drop rules are omitted from the impact ranking; try a what-if score instead.</p>
+            ) : null}
             {impact.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Nothing left to rank.</p>
+              <p className="text-sm text-muted-foreground">{remaining.length ? "No reliable impact ranking is available." : "Nothing left to rank."}</p>
             ) : (
               <ol className="divide-y">
                 {impact.slice(0, 6).map((r, i) => (
@@ -598,7 +602,7 @@ export function PlanClient(p: PlanProps) {
                 <li key={a}>{a}</li>
               ))}
               <li>Required scores are rounded up and never assume the school rounds in your favor.</li>
-              <li>Best/worst case assume every remaining assignment scores 100% or 0%.</li>
+              <li>The 100% and 0% scenarios are shown as best/worst cases only when the drop rules support that interpretation.</li>
             </ul>
             <p className="flex gap-2 rounded-md bg-warning-soft p-2.5 text-sm">
               <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
