@@ -14,14 +14,14 @@ export default async function Home() {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="mx-auto flex w-full max-w-4xl items-center justify-between px-4 py-4 sm:px-6">
-        <Logo />
-        <div className="flex items-center gap-2">
-          <ThemeToggle />
-          <Button asChild variant="ghost">
+      <header className="mx-auto flex w-full max-w-4xl flex-wrap items-center justify-between gap-2 px-3 py-4 sm:px-6">
+        <Logo className="shrink-0" />
+        <div className="flex items-center gap-1 sm:gap-2">
+          <ThemeToggle className="size-11" />
+          <Button asChild variant="ghost" className="h-11 px-2 sm:px-4">
             <Link href="/sign-in">Sign in</Link>
           </Button>
-          <Button asChild>
+          <Button asChild className="h-11 px-2 sm:px-4">
             <Link href="/sign-up">Create account</Link>
           </Button>
         </div>

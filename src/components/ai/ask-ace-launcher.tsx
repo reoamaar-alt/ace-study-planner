@@ -13,6 +13,7 @@ export function AskAceLauncher({
   label = "Ask Ace",
   variant = "outline",
   size = "sm",
+  compact = false,
   title,
   subtitle,
   blurb,
@@ -21,6 +22,7 @@ export function AskAceLauncher({
   label?: string;
   variant?: "outline" | "default" | "ghost";
   size?: "sm" | "default" | "icon";
+  compact?: boolean;
   title: string;
   subtitle?: string;
   blurb: string;
@@ -29,8 +31,8 @@ export function AskAceLauncher({
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <Button type="button" variant={variant} size={size} data-testid="ask-ace-button">
-          <Sparkles aria-hidden /> {label}
+        <Button type="button" variant={variant} size={size} className={compact ? "size-11 px-0 lg:w-auto lg:px-3" : undefined} aria-label={label} title={label} data-testid="ask-ace-button">
+          <Sparkles aria-hidden /> <span className={compact ? "hidden lg:inline" : undefined}>{label}</span>
         </Button>
       </SheetTrigger>
       <SheetContent className="p-0" data-testid="ask-ace-panel">

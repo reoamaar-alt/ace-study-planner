@@ -59,18 +59,18 @@ credentials are needed.
 
 ## Verified results
 
-Latest local validation on 2026-12-25 (Linux, Node 24.24.0, locked dependencies):
+Latest local validation on 2026-12-26 (Linux, Node 24.24.0, locked dependencies):
 
 | Check | Result |
 | --- | --- |
-| `npm run test:unit` | 266 of 266 passed (13 files) |
+| `npm run test:unit` | 294 of 294 passed (14 files) |
 | `npm run test:integration` (isolated PostgreSQL 18.4) | 64 of 64 passed (8 files) |
 | `npm run lint` and `npm run typecheck` | No errors |
 | `npm run build` | Succeeded |
 | `node tests/http/student-smoke.mjs` (isolated loopback server) | 7 workflow checks passed; not a browser test |
-| `npm run test:e2e` | Not rerun: Chromium download blocked; 65/65 was reported on 2026-12-22 before these changes |
+| `npm run test:e2e` | 67 discovered; not rerun because Chromium is unavailable. 65/65 was reported on 2026-12-22 before these changes |
 
-See [grade-engine reliability experiments](docs/GRADE_RELIABILITY.md) for exact before/after measures and test methodology; [code walkthrough](docs/LEARN_THE_CODE.md) for learning exercises and [proposed student pilot](docs/STUDENT_PILOT.md) for the opt-in validation plan.
+See [responsive polish checkpoint](docs/RESPONSIVE_REVIEW.md) for contrast measurements, device test cases and outstanding browser checks. See [grade-engine reliability experiments](docs/GRADE_RELIABILITY.md) for exact before/after measures and test methodology; [code walkthrough](docs/LEARN_THE_CODE.md) for learning exercises and [proposed student pilot](docs/STUDENT_PILOT.md) for the opt-in validation plan.
 
 See [local production HTTP smoke test](docs/HTTP_SMOKE.md) for a reproducible browser-independent check of the fictional account workflow. For the end-to-end tests, run `npx playwright install chromium` and `npm run build` first.
 

@@ -15,13 +15,13 @@ export interface ConnectionView {
   courseCount: number;
 }
 
-export function RefreshButton({ connectionId, back = "dashboard", size = "sm" }: { connectionId: string; back?: "dashboard" | "settings"; size?: "sm" | "default" }) {
+export function RefreshButton({ connectionId, back = "dashboard", size = "sm", compact = false }: { connectionId: string; back?: "dashboard" | "settings"; size?: "sm" | "default"; compact?: boolean }) {
   return (
     <form action={syncNowAction}>
       <input type="hidden" name="connectionId" value={connectionId} />
       <input type="hidden" name="back" value={back} />
-      <SubmitButton variant="outline" size={size} pendingText="Refreshing…">
-        <RefreshCw aria-hidden /> Refresh
+      <SubmitButton variant="outline" size={size} pendingText={compact ? <span className="hidden lg:inline">Refreshing…</span> : "Refreshing…"} className={compact ? "size-11 px-0 lg:w-auto lg:px-3" : undefined} aria-label="Refresh" title="Refresh">
+        <RefreshCw aria-hidden /> <span className={compact ? "hidden lg:inline" : undefined}>Refresh</span>
       </SubmitButton>
     </form>
   );

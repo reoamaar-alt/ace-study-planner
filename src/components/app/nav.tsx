@@ -22,7 +22,7 @@ function useActive() {
 export function SidebarNav() {
   const active = useActive();
   return (
-    <nav aria-label="Main" className="hidden w-52 shrink-0 flex-col gap-1 md:flex">
+    <nav aria-label="Main" className="hidden w-40 shrink-0 lg:w-52 flex-col gap-1 md:flex">
       {ITEMS.map(({ href, label, icon: Icon, match }) => {
         const on = active(match);
         return (
