@@ -64,14 +64,15 @@ Latest local validation on 2026-12-25 (Linux, Node 24.24.0, locked dependencies)
 | Check | Result |
 | --- | --- |
 | `npm run test:unit` | 266 of 266 passed (13 files) |
-| `npm run test:integration` (isolated PostgreSQL 18.4) | 63 of 63 passed (7 files) |
+| `npm run test:integration` (isolated PostgreSQL 18.4) | 64 of 64 passed (8 files) |
 | `npm run lint` and `npm run typecheck` | No errors |
 | `npm run build` | Succeeded |
+| `node tests/http/student-smoke.mjs` (isolated loopback server) | 7 workflow checks passed; not a browser test |
 | `npm run test:e2e` | Not rerun: Chromium download blocked; 65/65 was reported on 2026-12-22 before these changes |
 
 See [grade-engine reliability experiments](docs/GRADE_RELIABILITY.md) for exact before/after measures and test methodology; [code walkthrough](docs/LEARN_THE_CODE.md) for learning exercises and [proposed student pilot](docs/STUDENT_PILOT.md) for the opt-in validation plan.
 
-For the end-to-end tests, run `npx playwright install chromium` and `npm run build` first.
+See [local production HTTP smoke test](docs/HTTP_SMOKE.md) for a reproducible browser-independent check of the fictional account workflow. For the end-to-end tests, run `npx playwright install chromium` and `npm run build` first.
 
 ## Security and privacy
 

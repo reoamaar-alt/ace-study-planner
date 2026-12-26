@@ -2,7 +2,7 @@
 
 ## Scope and prerequisites
 - Recruit 5–10 consenting **adult** college students after founder approval. Use Ace's sample-school workflow and fictional records only for this initial usability study. Do not connect real Canvas accounts, collect course grades, ask for school credentials, or use a live AI provider.
-- First validate production build, account isolation, authentication, export/deletion and core browser flows. Resolve any security or reliability problems before inviting participants.
+- Production build, database integration tests and [local production HTTP checks](HTTP_SMOKE.md) have passed for registration, account isolation, sample import, export/deletion and rendered course/planner pages. Core browser interaction still needs verification before inviting participants. Resolve any security or reliability problems before inviting participants.
 - Use a separately approved staging deployment with HTTPS, sample data, mock AI, LMS OAuth disabled, restricted enrollment (e.g. time-limited invitations), and an explicit deletion policy. Existing multi-account deployment does not currently guarantee invite-only signup; implement/verify enrollment restriction or use supervised local sessions instead. Do not launch until this is resolved.
 - Explain this is a prototype, not official grade advice. Testers may withdraw and request deletion; collect no grades, screenshots of actual academic records, school passwords or unnecessary contact information. Review privacy requirements before expanding to real records.
 
@@ -24,4 +24,4 @@
 ## Evidence and iteration
 Record actual consented participant count, completed tasks, recurring issues and severity. Do not fabricate usage. File reproducible anonymized issues, prioritize correctness/privacy blockers first, fix with regression tests, and retest. Compare task success and usability feedback in a second round; small-sample feedback is directional, not a claim of market fit.
 
-**Current status:** proposed; zero recruitment or participant feedback has been obtained in this engineering run. Founder approval, staging or supervised sessions, and browser validation are pending.
+**Current status:** proposed; zero recruitment or participant feedback has been obtained in this engineering run. Founder approval, staging or supervised sessions, and interactive browser validation are pending. For the first five to ten sessions, prefer a supervised loopback-only installation using fictional accounts and mock AI; do not expose the server to the internet. Before each session verify the browser workflow on the actual device; ask each consenting adult participant to complete the tasks independently while the observer records task success and confusion, not personal school data. Delete the fictional accounts after the session.

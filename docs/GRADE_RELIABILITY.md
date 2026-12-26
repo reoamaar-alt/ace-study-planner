@@ -61,3 +61,9 @@ On Linux, Node 24.24.0, Vitest 5.1.2, using exact tracked PR source and installe
 - `npm run test:integration`: 63/63 (7 files) against an isolated local PostgreSQL 18.4 test database.
 - `npm run typecheck`, `npm run lint` and `npm run build`: exit 0.
 - Browser executable still unavailable in this executor; interactive browser tests and usability checks remain pending. No production deployment, live Canvas or student testing occurred.
+
+## Privacy and local production-server follow-up
+
+The JSON export omitted saved Ask Ace conversations, quiz attempts/questions and flashcard review progress, although Settings offered a data download. Added an integration test against the exact prior PR head (`848b518`): 0/1 passed before, 1/1 after. It uses two fictional accounts and includes intentionally inconsistent child rows to verify owner filtering at each nested query. The export now includes these study records and AI usage counts, with quiz answer keys/explanations, credentials, sessions, OAuth state and internal diagnostics explicitly excluded. The existing credential-exclusion regression still passes.
+
+On Node 24.24.0, Vitest 5.1.2 and isolated PostgreSQL 18.4: 266/266 unit tests, 64/64 integration tests (8 files), lint/typecheck and production build passed. See [HTTP smoke](HTTP_SMOKE.md) for seven additional local production-server workflow checks. These exercise rendered HTML and real authenticated routes, not browser hydration, keyboard/mobile interaction, or real student feedback.
