@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Settings } from "lucide-react";
+import { Plug, Settings } from "lucide-react";
 import { AskAceLauncher } from "@/components/ai/ask-ace-launcher";
 import { Logo } from "@/components/app/misc";
 import { ProfileMenu } from "@/components/app/profile-menu";
@@ -32,27 +32,31 @@ export function TopBar({ user, connections }: { user: TopBarUser; connections: T
   const status = syncStatus(connections);
   return (
     <header className="sticky top-0 z-30 border-b bg-background/90 backdrop-blur" style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}>
-      <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
-        <Logo />
-        <div className="flex items-center gap-1 sm:gap-2">
-          <span className="hidden items-center gap-1.5 text-sm text-muted-foreground sm:flex" data-testid="sync-status">
+      <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-2 px-3 sm:px-6">
+        <Logo className="shrink-0" />
+        <div className="flex shrink-0 items-center gap-1 lg:gap-2">
+          <span className="sr-only items-center gap-1.5 text-sm text-muted-foreground lg:not-sr-only lg:flex" data-testid="sync-status">
             <Badge variant={status.tone === "muted" ? "muted" : status.tone}>{status.text}</Badge>
           </span>
           {status.refreshId ? (
-            <RefreshButton connectionId={status.refreshId} size="sm" />
+            <RefreshButton connectionId={status.refreshId} size="sm" compact />
           ) : (
-            <Button asChild variant="outline" size="sm">
-              <Link href="/connect">{status.needsReauth ? "Reconnect" : "Connect Canvas"}</Link>
+            <Button asChild variant="outline" size="sm" className="size-11 px-0 lg:w-auto lg:px-3">
+              <Link href="/connect" aria-label={status.needsReauth ? "Reconnect" : "Connect Canvas"} title={status.needsReauth ? "Reconnect" : "Connect Canvas"}>
+                <Plug aria-hidden />
+                <span className="hidden lg:inline">{status.needsReauth ? "Reconnect" : "Connect Canvas"}</span>
+              </Link>
             </Button>
           )}
           <AskAceLauncher
             context={{ scope: "GLOBAL" }}
             title="Ask Ace"
+            compact
             subtitle="Across your connected courses"
             blurb="Ask about any of your connected courses. Open a specific assignment and tap Ask Ace there for help scoped to just that assignment."
           />
-          <ThemeToggle />
-          <Button asChild variant="ghost" size="icon" className="hidden sm:inline-flex" aria-label="Settings" title="Settings">
+          <ThemeToggle className="size-11" />
+          <Button asChild variant="ghost" size="icon" className="hidden lg:inline-flex" aria-label="Settings" title="Settings">
             <Link href="/settings">
               <Settings aria-hidden />
             </Link>

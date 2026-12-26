@@ -102,7 +102,7 @@ export function AskAceChat({ context, blurb }: { context: ChatContextInput; blur
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
+      <div ref={listRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-4">
         {loading ? (
           <p className="text-sm text-muted-foreground">Loading…</p>
         ) : messages.length === 0 ? (
@@ -128,8 +128,8 @@ export function AskAceChat({ context, blurb }: { context: ChatContextInput; blur
                 <div
                   className={
                     m.role === "USER"
-                      ? "max-w-[85%] rounded-2xl rounded-br-sm bg-primary px-3 py-2 text-primary-foreground"
-                      : `max-w-[90%] rounded-2xl rounded-bl-sm border px-3 py-2 ${m.guidedRedirect ? "border-warning/50 bg-warning-soft/40" : "bg-card"}`
+                      ? "max-w-[85%] min-w-0 [overflow-wrap:anywhere] rounded-2xl rounded-br-sm bg-primary px-3 py-2 text-primary-foreground"
+                      : `max-w-[90%] min-w-0 [overflow-wrap:anywhere] rounded-2xl rounded-bl-sm border px-3 py-2 ${m.guidedRedirect ? "border-warning/50 bg-warning-soft/40" : "bg-card"}`
                   }
                 >
                   {m.role === "USER" ? (
@@ -139,7 +139,7 @@ export function AskAceChat({ context, blurb }: { context: ChatContextInput; blur
                       <MessageContent text={m.content} />
                       <CitationPills citations={m.citations} />
                       {m.guidedRedirect || m.isMock ? (
-                        <div className="mt-1.5 flex items-center gap-1.5">
+                        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                           {m.guidedRedirect ? (
                             <Badge variant="warning" className="text-[11px]">
                               Guided learning
@@ -189,10 +189,10 @@ export function AskAceChat({ context, blurb }: { context: ChatContextInput; blur
           placeholder="Ask Ace…"
           rows={1}
           maxLength={4000}
-          className="max-h-32 min-h-10 flex-1 resize-none rounded-md border bg-background px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          className="max-h-32 min-h-11 min-w-0 flex-1 resize-none rounded-md border bg-background px-3 py-2 text-base sm:text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           aria-label="Message Ace"
         />
-        <Button type="submit" size="icon" disabled={sending || !input.trim()} aria-label="Send">
+        <Button type="submit" size="icon" className="size-11" disabled={sending || !input.trim()} aria-label="Send">
           <Send aria-hidden />
         </Button>
       </form>

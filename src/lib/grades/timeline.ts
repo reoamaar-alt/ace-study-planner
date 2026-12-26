@@ -1,4 +1,5 @@
 import { classifyItem, evaluate, fillWithPercent } from "./engine";
+import { hasNonMonotonicDropRisk } from "./projection";
 import { roundPercent } from "./rounding";
 import type { Baseline, GradeCourse, GradeItem, GradeOptions } from "./types";
 
@@ -78,6 +79,7 @@ export function buildProjection(course: GradeCourse, opts: ProjectionOptions = {
   const overrides = opts.overrides;
   const open = course.items.filter((i) => classifyItem(i, overrides) === "pending" && i.pointsPossible > 0);
   if (open.length === 0) return [];
+  const showBounds = !hasNonMonotonicDropRisk(course, open.map((i) => i.id));
 
   const start = evaluate(course, options, { overrides });
   let basePct: number | null;
@@ -93,6 +95,7 @@ export function buildProjection(course: GradeCourse, opts: ProjectionOptions = {
   const undated = open.filter((i) => !i.dueAt || !Number.isFinite(Date.parse(i.dueAt)));
 
   const points: TimelinePoint[] = [];
+  const band = (worst: number, best: number): Partial<TimelinePoint> => showBounds ? { best, worst, range: [worst, best] } : {};
   const fillAt = (upTo: number, includeUndated: boolean) => {
     const included = new Set([...dated.filter((e) => e.t <= upTo).map((e) => e.item.id), ...(includeUndated ? undated.map((i) => i.id) : [])]);
     const scoped = (pct: number) => {
@@ -107,19 +110,19 @@ export function buildProjection(course: GradeCourse, opts: ProjectionOptions = {
   };
 
   if (start.percent !== null) {
-    points.push({ t: now, expected: start.percent, best: start.percent, worst: start.percent, range: [start.percent, start.percent], label: "Today" });
+    points.push({ t: now, expected: start.percent, ...band(start.percent, start.percent), label: "Today" });
   }
   for (const { item, t } of dated) {
     if (t < now) continue; // overdue-but-open items are folded into the next step
     const v = fillAt(t, false);
     if (v.expected === null || v.best === null || v.worst === null) continue;
-    points.push({ t, expected: v.expected, best: v.best, worst: v.worst, range: [v.worst, v.best], label: item.name, itemId: item.id });
+    points.push({ t, expected: v.expected, ...band(v.worst, v.best), label: item.name, itemId: item.id });
   }
   const last = points.at(-1)?.t ?? now;
   const endTs = course.items.some((i) => i.dueAt) ? last + 3 * DAY : last + 7 * DAY;
   const final = fillAt(Number.POSITIVE_INFINITY, true);
   if (final.expected !== null && final.best !== null && final.worst !== null) {
-    points.push({ t: endTs, expected: final.expected, best: final.best, worst: final.worst, range: [final.worst, final.best], label: "All remaining work" });
+    points.push({ t: endTs, expected: final.expected, ...band(final.worst, final.best), label: "All remaining work" });
   }
   return points.map((p) => ({
     ...p,

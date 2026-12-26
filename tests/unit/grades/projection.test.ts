@@ -306,7 +306,9 @@ describe("randomised properties of the solver", () => {
   it("required score is sufficient and minimal (to 0.01) across random courses", () => {
     const rnd = mulberry32(20260919);
     let checked = 0;
-    for (let n = 0; n < 250; n++) {
+    // A conservative drop-rule guard excludes unsafe shapes; sample more courses
+    // to retain coverage of at least 40 actually solved cases.
+    for (let n = 0; n < 500; n++) {
       const weighted = rnd() < 0.5;
       const groups = [
         group("a", weighted ? 30 + Math.floor(rnd() * 20) : null, { dropLowest: rnd() < 0.3 ? 1 : 0 }),

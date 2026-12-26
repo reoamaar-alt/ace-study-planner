@@ -32,7 +32,10 @@ export function applyDrops(
   neverDrop: ReadonlySet<string> = new Set(),
 ): DropResult {
   const eligible = entries.filter((e) => e.possible > 0);
+  // Zero-point extra credit is also forced: its earned points affect the ratio
+  // being maximized, even though it is never eligible to be dropped.
   const forced = eligible.filter((e) => neverDrop.has(e.id));
+  const bonus = sum(entries.filter((e) => e.possible === 0), "earned");
   let droppable = eligible.filter((e) => !neverDrop.has(e.id));
   const dropped: DropEntry[] = [];
 
@@ -40,7 +43,7 @@ export function applyDrops(
   const k = Math.min(Math.max(0, Math.floor(dropLowest)), droppable.length, maxDroppable);
   if (k > 0) {
     const keepCount = droppable.length - k;
-    const fe = sum(forced, "earned");
+    const fe = sum(forced, "earned") + bonus;
     const fp = sum(forced, "possible");
     let r = ratio(fe + sum(droppable, "earned"), fp + sum(droppable, "possible"));
     let best = droppable;
@@ -69,3 +72,4 @@ export function applyDrops(
   const droppedIds = new Set(dropped.map((d) => d.id));
   return { kept: entries.filter((e) => !droppedIds.has(e.id)), dropped };
 }
+

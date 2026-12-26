@@ -107,11 +107,11 @@ export default async function CoursePage({ params }: { params: Params }) {
           {official ? <OfficialGrade score={official.score} grade={official.grade} size="lg" /> : <NoOfficialGrade />}
           <EstimateGrade percent={estimate.percent} letter={estimate.letter} confidence={estimate.confidence} size="lg" />
           <div className="rounded-lg border px-3 py-2" data-testid="range">
-            <div className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">Still possible</div>
+            <div className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">{bounds.endpointsAreBounds ? "Still possible" : "Endpoint scenarios"}</div>
             <div className="text-xl font-semibold tabular-nums">
-              {formatPercent(bounds.worst.percent, 0)}–{formatPercent(bounds.best.percent, 0)}
+              {formatPercent(bounds.worst.percent, 0)}{bounds.endpointsAreBounds ? "–" : " / "}{formatPercent(bounds.best.percent, 0)}
             </div>
-            <p className="text-xs text-muted-foreground">If remaining work scores 0% or 100% (estimate)</p>
+            <p className="text-xs text-muted-foreground">{bounds.endpointsAreBounds ? "If remaining work scores 0% or 100% (estimate)" : "0% / 100% scenarios; not a guaranteed range because of unequal-point drop rules."}</p>
           </div>
         </section>
 
