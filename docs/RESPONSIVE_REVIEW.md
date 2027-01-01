@@ -83,3 +83,22 @@ Amaar supplied Claude Code's review of `2c76b42`: 69/69 Playwright, 298/298 unit
 Two additional manual input issues were reproduced or identified from the source: raw floating-point weight totals such as 33.3 × 3 display 99.89999999999999%, and the simple-points tab accepts negative scores or silently converts a blank existing score to zero. Manual inputs now share a pure, non-negative decimal parser; malformed or incomplete score/possible pairs suppress estimates rather than being silently ignored. An empty or ungraded simple-points row is excluded, explicitly entered zero counts, and above-possible scores still support extra credit. Zero or negative points possible are rejected. The final-exam and target tabs suppress projections if their relevant inputs are invalid; weights remain between 0% and 100%. Displayed category weight totals are rounded to two decimal places, without rounding the calculation itself. Imported grades and their policies are unchanged.
 
 Reproduce: `npm run test:unit -- tests/unit/grades/manual-input.test.ts` (23 tests) and `npx playwright test redesign.spec.ts -g "manual calculators reject invalid inputs"`. Local full unit suite 321/321, DB integration 64/64, build, typecheck, lint and 7/7 local HTTP smoke checks passed. 70 Playwright cases discovered; the new browser case and full suite need independent rerun because the executor lacks Chromium. No merge, deploy, or real-user pilot. The previous full audit's open mobile/accessibility findings and real-device/pilot gates remain.
+
+
+## Practice-tool reliability follow-up (2027-01-01)
+
+The user supplied Claude Code's review summary of `b1f0c1c`: 70/70 browser, 321/321 unit, 64/64 integration, build/typecheck/lint clean and 940 independently calculated cases. The reviewer found one 5px overflow, one minor axe issue across 200 captures, quiz answer IDs, exact-string grading of prose, demo instruction leakage, missing password change/reset, and offline failures. The full HTML report/screenshots have not been inspected.
+
+| Synthetic case | Previous behavior | New behavior |
+| --- | --- | --- |
+| Multiple choice stored as B, text "Two" | Results display B | Results display Two; scoring still uses stored ID |
+| Correct explanation in different words | Marked wrong | Self-review with reference and explanation; excluded from scored denominator |
+| All written questions | Misleading numeric score | No objective score shown |
+| Inferred topics | Instruction to label topics echoed | User-facing provenance; policy separate from data |
+| Failed study-tool request | Unhandled rejection or optimistic false progress | Inline error; quiz draft retained and flashcards advance only on confirmed save |
+
+No migration: new attempts store objective-only totals; historical attempt scores are unchanged. A network failure can have an uncertain server outcome; do not assume retry is exactly-once. Generation/deletion failures ask the user to reload before retrying. Browser interactions still need verification. Mock output remains a limited demo, not a live tutor.
+
+Run `npm run test:unit -- tests/unit/quiz-grading.test.ts tests/unit/ai-core.test.ts`, `TEST_DATABASE_URL=... npm run test:integration`, `npm run typecheck`, `npm run lint`, `npm run build`, and `npx playwright test ai-assistant.spec.ts`. Local results: 327 unit (six added), 64 integration (existing grading case strengthened), build/typecheck/lint and 7 local HTTP smoke checks passed; 70 Playwright cases discovered but unusable local Chromium launcher (missing executable), so the amended browser case is unverified.
+
+Remaining release gates: authenticated password change and secure recovery via approved verified email infrastructure; dependency audit, full mobile/accessibility and offline re-review, real-device validation, pilot approval, and consenting student feedback. Do not merge or deploy from this checkpoint. No real student data or LMS credentials were used.

@@ -1,8 +1,7 @@
 import Link from "next/link";
-import { CircleCheck, RefreshCw, TriangleAlert } from "lucide-react";
+import { CircleCheck, TriangleAlert } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { SubmitButton } from "@/components/app/submit-button";
-import { syncNowAction } from "@/app/(app)/actions";
+import { RefreshButton } from "./refresh-button";
 import { Button } from "@/components/ui/button";
 
 export interface ConnectionView {
@@ -15,17 +14,7 @@ export interface ConnectionView {
   courseCount: number;
 }
 
-export function RefreshButton({ connectionId, back = "dashboard", size = "sm", compact = false }: { connectionId: string; back?: "dashboard" | "settings"; size?: "sm" | "default"; compact?: boolean }) {
-  return (
-    <form action={syncNowAction}>
-      <input type="hidden" name="connectionId" value={connectionId} />
-      <input type="hidden" name="back" value={back} />
-      <SubmitButton variant="outline" size={size} pendingText={compact ? <span className="hidden lg:inline">Refreshing…</span> : "Refreshing…"} className={compact ? "size-11 px-0 lg:w-auto lg:px-3" : undefined} aria-label="Refresh" title="Refresh">
-        <RefreshCw aria-hidden /> <span className={compact ? "hidden lg:inline" : undefined}>Refresh</span>
-      </SubmitButton>
-    </form>
-  );
-}
+export { RefreshButton } from "./refresh-button";
 
 /** Integration-error state: says what happened in plain language and offers the one right next step. */
 export function ConnectionAlerts({ connections, flash }: { connections: ConnectionView[]; flash?: { synced?: boolean; syncError?: string; connected?: string } }) {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
+import { unstable_rethrow } from "next/navigation";
 import { RotateCw } from "lucide-react";
 import { reviewFlashcardAction } from "@/app/(app)/ai-actions";
 import { Badge } from "@/components/ui/badge";
@@ -29,7 +30,8 @@ export function FlashcardReviewer({ cards: initial }: { cards: Card[] }) {
   const [cards, setCards] = useState(initial);
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
-  const [, startTransition] = useTransition();
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
 
   const card = cards[index];
   const counts = useMemo(() => {
@@ -39,13 +41,23 @@ export function FlashcardReviewer({ cards: initial }: { cards: Card[] }) {
   }, [cards]);
 
   function mark(state: ReviewState) {
-    if (!card) return;
-    setCards((cs) => cs.map((c) => (c.id === card.id ? { ...c, state } : c)));
-    startTransition(() => {
-      void reviewFlashcardAction(card.id, state);
+    if (!card || pending) return;
+    setError(null);
+    startTransition(async () => {
+      try {
+        const r = await reviewFlashcardAction(card.id, state);
+        if (!r.ok) {
+          setError("Couldn't save your review. Try again.");
+          return;
+        }
+        setCards((cs) => cs.map((c) => (c.id === card.id ? { ...c, state } : c)));
+        setFlipped(false);
+        setIndex((i) => (i + 1 < cards.length ? i + 1 : i));
+      } catch (err) {
+        unstable_rethrow(err);
+        setError("Couldn't confirm your review. Check your connection and try again.");
+      }
     });
-    setFlipped(false);
-    setIndex((i) => (i + 1 < cards.length ? i + 1 : i));
   }
 
   if (!card) {
@@ -77,14 +89,15 @@ export function FlashcardReviewer({ cards: initial }: { cards: Card[] }) {
         </Card>
       </button>
 
+      {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
       <div className="flex justify-center gap-2">
-        <Button type="button" variant="outline" className="border-destructive/40 text-destructive hover:bg-destructive/10" onClick={() => mark("AGAIN")}>
+        <Button type="button" variant="outline" className="border-destructive/40 text-destructive hover:bg-destructive/10" disabled={pending} onClick={() => mark("AGAIN")}>
           Again
         </Button>
-        <Button type="button" variant="outline" className="border-warning/50 text-warning hover:bg-warning-soft" onClick={() => mark("REVIEW")}>
+        <Button type="button" variant="outline" className="border-warning/50 text-warning hover:bg-warning-soft" disabled={pending} onClick={() => mark("REVIEW")}>
           Review
         </Button>
-        <Button type="button" variant="outline" className="border-success/40 text-success hover:bg-success-soft" onClick={() => mark("KNOW")}>
+        <Button type="button" variant="outline" className="border-success/40 text-success hover:bg-success-soft" disabled={pending} onClick={() => mark("KNOW")}>
           Know
         </Button>
       </div>

@@ -111,9 +111,23 @@ test.describe("Study tools: quizzes and flashcards", () => {
       else if (await trueFalse.count()) await trueFalse.click();
       else if (await textarea.count()) await textarea.fill("my answer");
     }
+    // Fail only the submission request, without navigating away or clearing the typed answer.
+    const abortSubmit = async (route: import("@playwright/test").Route) => {
+      if (route.request().method() === "POST") await route.abort("internetdisconnected");
+      else await route.continue();
+    };
+    const written = questions.filter({ has: page.locator("textarea") }).first().locator("textarea");
+    await expect(written).toHaveValue("my answer");
+    await page.route("**/*", abortSubmit);
+    await page.getByRole("button", { name: "Submit quiz" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "Couldn't confirm submission" })).toBeVisible();
+    await expect(written).toHaveValue("my answer");
+    await page.unroute("**/*", abortSubmit);
     await page.getByRole("button", { name: "Submit quiz" }).click();
     await expect(page.getByTestId("quiz-score")).toBeVisible();
     await expect(page.getByTestId("quiz-score")).toContainText(/\d+ \/ \d+ correct/);
+    await expect(page.getByText("Self-review reference:", { exact: false }).first()).toBeVisible();
+    await expect(page.getByText(/^Your answer: [A-D]$/)).toHaveCount(0);
   });
 
   test("generates a flashcard set, flips a card, and marks it Know", async ({ page }) => {
