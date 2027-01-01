@@ -87,7 +87,7 @@ export function TrajectoryChart({ courseName, history, official, projection, tar
     // Connect the recorded line to the start of the projection so the two read as one story.
     const lastActual = history.at(-1);
     const today = projection.find((p) => p.label === "Today");
-    if (lastActual && !today && projection[0]) put(lastActual.t, { expected: lastActual.actual, best: lastActual.actual, worst: lastActual.actual, range: [lastActual.actual as number, lastActual.actual as number] });
+    if (lastActual && !today && projection[0]) put(lastActual.t, { expected: lastActual.actual, ...(projection.some((p) => p.range) ? { best: lastActual.actual, worst: lastActual.actual, range: [lastActual.actual as number, lastActual.actual as number] } : {}) });
     return [...rows.values()].sort((a, b) => a.t - b.t);
   }, [history, official, projection]);
 
@@ -109,7 +109,9 @@ export function TrajectoryChart({ courseName, history, official, projection, tar
     target !== null ? `Target: ${formatPercent(target, 0)}.` : "",
     end?.expected !== undefined && end.best !== undefined && end.worst !== undefined
       ? `If remaining work matches your assumption, you finish near ${formatPercent(end.expected)}, between ${formatPercent(end.worst)} in the worst case and ${formatPercent(end.best)} in the best case.`
-      : "There is no remaining work to project.",
+      : end?.expected !== undefined
+        ? `If remaining work matches your assumption, you finish near ${formatPercent(end.expected)}. A guaranteed range is unavailable for these drop rules.`
+        : "There is no remaining work to project.",
   ].filter(Boolean).join(" ");
 
   if (data.length < 2) {
@@ -155,7 +157,7 @@ export function TrajectoryChart({ courseName, history, official, projection, tar
         <LegendItem swatch={<svg width="26" height="10" aria-hidden><line x1="0" y1="5" x2="26" y2="5" stroke="var(--chart-actual)" strokeWidth="3" /><circle cx="13" cy="5" r="3.5" fill="var(--chart-actual)" /></svg>} text="Estimated from recorded scores" />
         {official.length > 0 ? <LegendItem swatch={<svg width="26" height="10" aria-hidden><line x1="0" y1="5" x2="26" y2="5" stroke="var(--chart-official)" strokeWidth="2" strokeDasharray="1 4" strokeLinecap="round" /></svg>} text="Official (each sync)" /> : null}
         <LegendItem swatch={<svg width="26" height="10" aria-hidden><line x1="0" y1="5" x2="26" y2="5" stroke="var(--chart-expected)" strokeWidth="3" strokeDasharray="7 5" /></svg>} text="Expected" />
-        <LegendItem swatch={<span className="block h-2.5 w-6 rounded-sm bg-[var(--chart-range)] opacity-40" aria-hidden />} text="Best/worst range" />
+        {projection.some((p) => p.range) ? <LegendItem swatch={<span className="block h-2.5 w-6 rounded-sm bg-[var(--chart-range)] opacity-40" aria-hidden />} text="Best/worst range" /> : null}
         {target !== null ? <LegendItem swatch={<svg width="26" height="10" aria-hidden><line x1="0" y1="5" x2="26" y2="5" stroke="var(--chart-target)" strokeWidth="2" strokeDasharray="2 5" /></svg>} text="Target" /> : null}
         {markers.length > 0 ? <LegendItem swatch={<svg width="14" height="14" aria-hidden><circle cx="7" cy="7" r="5" fill="var(--card)" stroke="var(--chart-target)" strokeWidth="2.5" /></svg>} text="Important upcoming" /> : null}
       </ul>

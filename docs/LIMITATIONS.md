@@ -28,7 +28,7 @@
 - Everything is an **estimate**. Hidden/muted assignments, curved grades, weighted late penalties, per-assignment extra-credit flags and "drop highest" tie-breaking are not visible or only approximated.
 - Missing work counts as 0 by default (toggle available); schools that ignore it will see a gap that the UI flags.
 - Grade history is **reconstructed** from today's scores and their graded/due dates; it does not reflect regrades or policy changes. Official history exists only from the moment the student first synced.
-- "Best/worst case" assume every remaining item scores 100% / 0%; items without points or without due dates are handled conservatively (undated open work is only included in the final projection point).
+- The 100% and 0% endpoint scenarios are called best/worst cases only when supported by the modeled drop rules. Unequal-point drops in points courses, or unequal-point drop-highest in weighted courses, can make the overall grade decrease when a score rises. Required-score solvers and guaranteed ranges are conservatively disabled for affected work; explicit what-if scenarios still work. Undated open work is only included in the final projection point.
 - Only one assignment or a uniform percentage across assignments is solved for; there is no multi-variable optimizer.
 
 ## Study analysis

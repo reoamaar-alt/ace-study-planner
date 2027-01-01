@@ -28,7 +28,7 @@ export default function PrivacyPage() {
           <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
             <li><strong className="text-foreground">Account:</strong> your name/nickname, email, a salted hash of your password for this app, and whether you&apos;re in high school or college. We ask you to confirm you are 13 or older.</li>
             <li><strong className="text-foreground">From your school system (only if you connect one):</strong> your active courses, assignment names, due dates, points, categories and weights, <em>your own</em> scores and status (missing/excused/late), module and course-page titles, simplified assignment instructions and rubrics, and the syllabus text.</li>
-            <li><strong className="text-foreground">Things you create:</strong> target grades, what-if scenarios, and which study topics you marked as understood.</li>
+            <li><strong className="text-foreground">Things you create:</strong> target grades, what-if scenarios, which study topics you marked as understood, Ask Ace conversations, generated study aids and practice progress. We record AI provider/feature usage counts for operation.</li>
           </ul>
         </section>
 
@@ -36,7 +36,7 @@ export default function PrivacyPage() {
           <h2 className="text-xl font-semibold">What we never collect</h2>
           <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
             <li>Your school username or password. Connections use your school&apos;s official sign-in (OAuth) and we receive only a revocable access token.</li>
-            <li>Files, submissions, teacher comments, messages, other students&apos; information, or anything outside your own courses.</li>
+            <li>Files, submissions, teacher comments, school inbox messages, other students&apos; information, or anything outside your own courses.</li>
             <li>Advertising identifiers. There are no third-party trackers or ad networks in this app.</li>
           </ul>
         </section>
@@ -52,7 +52,7 @@ export default function PrivacyPage() {
             &quot;Ask Ace&quot; chat, and the quiz/flashcard generator, use an AI language model. When you use them, the app sends the model: your message, the material you synced for the specific course or assignment you have open (instructions, rubric, module/page titles, syllabus text, your own past scores), and recent messages in that same conversation. It never sends another student&apos;s data or courses you haven&apos;t opened in that chat.
           </p>
           <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
-            <li>By default this app runs in demo mode: no external AI provider is configured, so nothing leaves the app — replies come from a deterministic, clearly labelled &quot;Demo AI&quot; response generator.</li>
+            <li>By default this app runs in demo mode: no external AI provider is configured, so no prompts or school records are sent to one — replies come from a deterministic, clearly labelled &quot;Demo AI&quot; response generator.</li>
             <li>When an administrator configures a real AI provider (currently Anthropic), chat messages and the synced material above are sent to that provider to generate a reply. See <Link href="/settings" className="text-primary underline underline-offset-2">Settings</Link> for the current provider.</li>
             <li>Ace won&apos;t complete graded work or give direct answers to active quizzes/tests/exams — requests that look like that are redirected to hints and explanations instead.</li>
             <li>Generated quizzes and flashcards are paraphrased from your synced material, not copied verbatim, and never affect your official or estimated grade.</li>
@@ -74,7 +74,7 @@ export default function PrivacyPage() {
           <h2 className="text-xl font-semibold">Retention and your controls</h2>
           <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
             <li>Imported school data is replaced at each refresh. Courses that ended more than a year ago, and data from connections idle for over 180 days, are deleted automatically.</li>
-            <li>In <Link href="/settings" className="text-primary underline underline-offset-2">Settings</Link> you can disconnect a school (revokes access and deletes its data), delete all imported data, download your data as JSON, or delete your account and everything with it.</li>
+            <li>In <Link href="/settings" className="text-primary underline underline-offset-2">Settings</Link> you can disconnect a school (revokes access and deletes its data), delete all imported data, download your account, school and study activity as JSON (excluding credentials, sessions, OAuth state, internal diagnostics and quiz answer keys), or delete your account and everything with it.</li>
           </ul>
         </section>
 

@@ -12,7 +12,7 @@ import type { AIChatMessage, AICompletionRequest, AICompletionResult, AIProvider
  * rather than a generic canned string.
  */
 
-const MOCK_TAG = "\n\n*Demo response — no AI provider is configured yet, so this didn't come from a real model.*";
+const MOCK_TAG = "\n\n*Demo response — this is a limited, built-in preview, not a live AI tutor.*";
 
 interface ParsedBlock {
   label: string;
@@ -51,7 +51,7 @@ const QUICK_ACTIONS: { match: RegExp; handle: (q: string, blocks: ParsedBlock[])
     handle: (_q, blocks) => {
       const topics = find(blocks, "Ace's topic analysis");
       return topics
-        ? `Based on **Ace's topic analysis**, start here:\n\n${topics.text}\n\nWork through them in that order — stated topics first (your teacher named them directly), then the inferred ones.`
+        ? `Based on **Ace's topic analysis**, start here:\n\n${topics.text}\n\nWork through stated topics first, then check inferred topics against your course material.`
         : "I don't see enough synchronized material yet to suggest an order. Try opening this from a specific assignment.";
     },
   },
@@ -65,7 +65,7 @@ const QUICK_ACTIONS: { match: RegExp; handle: (q: string, blocks: ParsedBlock[])
   },
   {
     match: /formula/i,
-    handle: () => "Tell me which step you're stuck on and I'll name the relevant formula and explain when to use it — I won't just hand you a plugged-in number.",
+    handle: () => "This demo cannot identify the right formula for a new problem. Check your course notes for the relevant method.",
   },
   {
     match: /similar example|walk me through/i,
@@ -76,11 +76,11 @@ const QUICK_ACTIONS: { match: RegExp; handle: (q: string, blocks: ParsedBlock[])
   },
   {
     match: /check my (reasoning|work|answer)/i,
-    handle: () => "Paste your steps (not just the final number) and I'll check your reasoning and point out where it goes off track.",
+    handle: () => "This demo cannot evaluate your reasoning. Compare your steps with a worked example in your notes.",
   },
   {
     match: /quiz me/i,
-    handle: () => "Head to this course's **Quizzes** tool to generate a real practice quiz from your synced material — I can also just ask you questions here if you'd rather do it conversationally. Want that?",
+    handle: () => "Head to this course's **Quizzes** tool to generate a demo practice quiz based on your synced topics.",
   },
   {
     match: /flashcards?/i,

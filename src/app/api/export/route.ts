@@ -4,7 +4,7 @@ import { exportUserData } from "@/server/connections";
 
 export const dynamic = "force-dynamic";
 
-/** Download everything this app stores about the signed-in student (no credentials, no sessions). */
+/** Download the signed-in student’s profile, school records and study activity; no credentials, sessions or answer keys. */
 export async function GET() {
   const user = await getCurrentUser();
   if (!user) return new NextResponse("Unauthorized", { status: 401, headers: { "Cache-Control": "no-store" } });

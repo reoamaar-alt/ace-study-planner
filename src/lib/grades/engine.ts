@@ -29,8 +29,8 @@ const UNGROUPED = "__ungrouped__";
 /** How an item participates in the calculation. */
 export function classifyItem(item: GradeItem, overrides?: Record<string, number>): ItemStatus {
   if (item.omitFromFinal) return "excluded";
-  if (overrides && Object.prototype.hasOwnProperty.call(overrides, item.id)) return "hypothetical";
   if (item.excused) return "excused";
+  if (overrides && Object.prototype.hasOwnProperty.call(overrides, item.id)) return "hypothetical";
   if (item.score !== null && item.score !== undefined) return "graded";
   if (item.missing) return "missing";
   return "pending";
@@ -63,6 +63,7 @@ interface Entry extends DropEntry {
 
 export function evaluate(course: GradeCourse, options: GradeOptions = {}, input: EvaluateInput = {}): GradeResult {
   const missingPolicy = options.missingPolicy ?? "zero";
+  const normalizeWeights = options.weightPolicy === "normalize";
   const warnings: GradeWarning[] = [];
   const assumptions: string[] = [];
   const warn = (code: string, severity: GradeWarning["severity"], message: string) => {
@@ -126,11 +127,13 @@ export function evaluate(course: GradeCourse, options: GradeOptions = {}, input:
   const weightsUsable = course.groups.some((g) => (g.weight ?? 0) > 0);
   let scheme = course.scheme;
   if (scheme === "weighted" && !weightsUsable) {
-    scheme = "points";
+    if (!normalizeWeights) scheme = "points";
     warn(
       "weights-missing",
       "critical",
-      "This course looks weighted, but your school system did not share the group weights. Falling back to a plain points total, which is likely different from the official grade.",
+      normalizeWeights
+        ? "Enter a positive category weight to calculate a weighted grade."
+        : "This course looks weighted, but your school system did not share the group weights. Falling back to a plain points total, which is likely different from the official grade.",
     );
   }
   if (scheme === "weighted") {
@@ -141,9 +144,11 @@ export function evaluate(course: GradeCourse, options: GradeOptions = {}, input:
     if (Math.abs(weightSum - 100) > 0.01 && weightsUsable) {
       warn(
         "weights-not-100",
-        weightSum > 100 ? "info" : "warning",
+        weightSum > 100 && !normalizeWeights ? "info" : "warning",
         weightSum > 100
-          ? `Group weights add up to ${round2(weightSum)}%, which implies extra-credit weight; the estimate can exceed 100%.`
+          ? normalizeWeights
+            ? `Group weights add up to ${round2(weightSum)}%. Active positive weights are normalized; check your syllabus before relying on this estimate.`
+            : `Group weights add up to ${round2(weightSum)}%, which implies extra-credit weight; the estimate can exceed 100%.`
           : `Group weights add up to only ${round2(weightSum)}%. Groups without graded work are left out and the remaining weights are rescaled, like most systems do.`,
       );
     }
@@ -208,13 +213,17 @@ export function evaluate(course: GradeCourse, options: GradeOptions = {}, input:
       }
     }
     const relevant = contributing.reduce((s, b) => s + (b.weight ?? 0), 0);
-    const denom = Math.min(100, relevant);
+    // The LMS convention allows bonus category weights above 100%. The manual
+    // calculator instead treats entered weights as relative shares.
+    const denom = normalizeWeights ? relevant : Math.min(100, relevant);
     if (denom > 0) {
       raw = contributing.reduce((s, b) => s + (b.percent as number) * (b.weight as number), 0) / denom;
       for (const b of contributing) b.effectiveWeight = ((b.weight as number) / denom) * 100;
     }
     assumptions.unshift(
-      "Weighted by assignment group: each group's percentage is multiplied by its weight. Groups with no graded work are left out and the remaining weights are rescaled.",
+      normalizeWeights
+        ? "Weighted by assignment group: each group's percentage is multiplied by its weight, then divided by the sum of graded positive weights. Ungraded and zero-weight groups are excluded."
+        : "Weighted by assignment group: each group's percentage is multiplied by its weight. Groups with no graded work are left out and the remaining weights are rescaled up to 100%; weight above 100% is treated as extra credit.",
     );
   } else {
     if (totalPossible > 0) {
@@ -310,3 +319,4 @@ export function compareWithOfficial(estimate: GradeResult, officialPercent: numb
       : null,
   };
 }
+

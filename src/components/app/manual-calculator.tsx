@@ -4,6 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { evaluate, gradeBounds, requiredOnFinalExam, requiredScoreForTarget, type GradeCourse, type GradeItem } from "@/lib/grades";
 import { formatPercent } from "@/lib/format";
+import { inspectManualPointsPair, parseManualNumber as num } from "@/lib/grades/manual-input";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AceMascot } from "@/components/app/mascot";
 import { Button } from "@/components/ui/button";
@@ -17,13 +18,6 @@ import { cn } from "@/lib/utils";
  * grade engine (`@/lib/grades`) the rest of Ace uses for signed-in students — it just builds a
  * small, throwaway course in memory from what's typed here instead of reading one from a school.
  */
-
-const num = (s: string): number | null => {
-  const t = s.trim();
-  if (t === "") return null;
-  const n = Number(t);
-  return Number.isFinite(n) ? n : null;
-};
 
 function NumberField({ id, label, value, onChange, placeholder, suffix }: { id: string; label: string; value: string; onChange: (v: string) => void; placeholder?: string; suffix?: string }) {
   return (
@@ -81,19 +75,17 @@ function SimplePointsTab() {
   const [existingPossible, setExistingPossible] = useState("");
   const { rows, setRows, nextId } = useRows([{ id: 0, score: "", possible: "" }]);
 
-  const items: GradeItem[] = useMemo(() => {
-    const out: GradeItem[] = [];
-    const ep = num(existingPossible);
-    if (ep !== null && ep > 0) out.push({ id: "existing", groupId: null, pointsPossible: ep, score: num(existingEarned) ?? 0 });
-    for (const r of rows) {
-      const p = num(r.possible);
-      const s = num(r.score);
-      if (p !== null && p > 0 && s !== null) out.push({ id: `row-${r.id}`, groupId: null, pointsPossible: p, score: s });
-    }
-    return out;
+  const result = useMemo(() => {
+    const pairs = [
+      { id: "existing", pair: inspectManualPointsPair(existingEarned, existingPossible) },
+      ...rows.map((r) => ({ id: `row-${r.id}`, pair: inspectManualPointsPair(r.score, r.possible) })),
+    ];
+    if (pairs.some(({ pair }) => pair.kind === "invalid")) return null;
+    const items: GradeItem[] = pairs.flatMap(({ id, pair }) =>
+      pair.kind === "graded" ? [{ id, groupId: null, pointsPossible: pair.possible, score: pair.score }] : [],
+    );
+    return evaluate({ scheme: "points", groups: [], items });
   }, [existingEarned, existingPossible, rows]);
-
-  const result = useMemo(() => evaluate({ scheme: "points", groups: [], items }), [items]);
 
   const addRow = () => {
     setRows((r) => [...r, { id: nextId.current++, score: "", possible: "" }]);
@@ -124,10 +116,11 @@ function SimplePointsTab() {
           <Plus aria-hidden /> Add another assignment
         </Button>
       </div>
-      <ResultCard tone="neutral" title={<>Current calculated grade: {formatPercent(result.percent, 2)} {result.letter ?? ""}</>} testId="simple-result">
-        {result.percent === null ? <p>Enter at least one score and points-possible to see a grade.</p> : null}
+      {!result ? <p role="alert" className="text-sm text-destructive">Enter non-negative scores and positive points possible. Each recorded score needs points possible.</p> : null}
+      <ResultCard tone="neutral" title={<>Current calculated grade: {formatPercent(result?.percent, 2)} {result?.letter ?? ""}</>} testId="simple-result">
+        {!result ? <p>Correct the inputs to see a grade.</p> : result.percent === null ? <p>Enter at least one score and points-possible to see a grade.</p> : null}
       </ResultCard>
-      <Assumptions items={result.assumptions} />
+      <Assumptions items={result?.assumptions ?? []} />
     </div>
   );
 }
@@ -158,19 +151,28 @@ function WeightedCategoriesTab() {
     return { scheme: "weighted", groups, items };
   }, [rows]);
 
-  const result = useMemo(() => evaluate(course), [course]);
+  const invalidWeight = rows.some((r) => {
+    const weight = num(r.weight);
+    return r.weight.trim() === "" ? r.score.trim() !== "" : weight === null || weight < 0 || weight > 100;
+  });
+  const invalidScore = rows.some((r) => r.score.trim() !== "" && (num(r.score) === null || num(r.score)! < 0));
+  const result = useMemo(
+    () => invalidWeight || invalidScore ? null : evaluate(course, { weightPolicy: "normalize" }),
+    [course, invalidWeight, invalidScore],
+  );
 
   const addRow = () => setRows((r) => [...r, { id: nextId.current++, name: "", weight: "", score: "" }]);
   const updateRow = (id: number, patch: Partial<CategoryRow>) => setRows((r) => r.map((x) => (x.id === id ? { ...x, ...patch } : x)));
   const removeRow = (id: number) => setRows((r) => r.filter((x) => x.id !== id));
   const weightTotal = rows.reduce((s, r) => s + (num(r.weight) ?? 0), 0);
+  const weightsOver100 = weightTotal > 100.01;
 
   return (
     <div className="space-y-4">
       <ul className="space-y-2" data-testid="category-rows">
         {rows.map((r, i) => (
           <li key={r.id} className="flex flex-wrap items-end gap-2">
-            <div className="min-w-32 flex-1 space-y-1.5">
+            <div className="min-w-0 flex-1 basis-32 space-y-1.5">
               <Label htmlFor={`cat-name-${r.id}`}>{i === 0 ? "Category name" : `Category ${i + 1} name`}</Label>
               <Input id={`cat-name-${r.id}`} value={r.name} onChange={(e) => updateRow(r.id, { name: e.target.value })} placeholder={`Category ${i + 1}`} />
             </div>
@@ -185,13 +187,17 @@ function WeightedCategoriesTab() {
       <Button type="button" variant="outline" size="sm" onClick={addRow}>
         <Plus aria-hidden /> Add a category
       </Button>
-      {Math.abs(weightTotal - 100) > 0.01 ? (
-        <p className="text-xs text-muted-foreground">Weights add up to {weightTotal}%. That&apos;s fine — categories without a score yet are left out and the rest are rescaled.</p>
+      {invalidWeight || invalidScore ? (
+        <p role="alert" className="text-sm text-destructive">Enter category weights from 0% to 100% and non-negative numeric scores. A category with a score needs a weight.</p>
+      ) : weightsOver100 ? (
+        <p role="alert" className="text-sm text-warning">Weights add up to {formatPercent(weightTotal, 2)}, exceeding 100%. Check your syllabus; the calculation below is a normalized estimate, not necessarily your school&apos;s grade.</p>
+      ) : Math.abs(weightTotal - 100) > 0.01 ? (
+        <p className="text-xs text-muted-foreground">Weights add up to {formatPercent(weightTotal, 2)}. Categories without a score yet are excluded and active weights are rescaled.</p>
       ) : null}
-      <ResultCard tone="neutral" title={<>Current calculated grade: {formatPercent(result.percent, 2)} {result.letter ?? ""}</>} testId="weighted-result">
-        {result.percent === null ? <p>Enter a score for at least one category.</p> : null}
+      <ResultCard tone="neutral" title={<>Current calculated grade: {formatPercent(result?.percent ?? null, 2)} {result?.letter ?? ""}</>} testId="weighted-result">
+        {!result ? <p>Correct the inputs to see a grade.</p> : result.percent === null ? <p>Enter a score for at least one category with a positive weight.</p> : null}
       </ResultCard>
-      <Assumptions items={result.assumptions} />
+      <Assumptions items={result?.assumptions ?? []} />
     </div>
   );
 }
@@ -207,7 +213,7 @@ function FinalExamTab() {
     const c = num(current);
     const w = num(weight);
     const t = num(target);
-    if (c === null || w === null || t === null) return null;
+    if (c === null || w === null || w > 100 || t === null) return null;
     return requiredOnFinalExam({ currentPercent: c, weightPercent: w, target: t });
   }, [current, weight, target]);
 
@@ -235,6 +241,7 @@ function FinalExamTab() {
           <ResultCard tone="neutral" title={result.status === "no-effect" ? "A 0%-weight final can't change your grade" : "Enter a weight between 0 and 100"} testId="final-result" />
         )
       ) : null}
+      {!result ? <p role="alert" className="text-sm text-destructive">Enter non-negative numeric grades and a final exam weight from 0% to 100%.</p> : null}
       {result ? <Assumptions items={result.assumptions} /> : null}
     </div>
   );
@@ -248,20 +255,22 @@ function TargetGradeTab() {
   const [remainingPossible, setRemainingPossible] = useState("");
   const [target, setTarget] = useState("90");
 
-  const course: GradeCourse = useMemo(() => {
+  const course: GradeCourse | null = useMemo(() => {
     const items: GradeItem[] = [];
-    const ep = num(existingPossible);
-    if (ep !== null && ep > 0) items.push({ id: "current", groupId: null, pointsPossible: ep, score: num(existingEarned) ?? 0 });
+    const pair = inspectManualPointsPair(existingEarned, existingPossible);
+    if (pair.kind === "invalid" || pair.kind === "pending") return null;
+    if (pair.kind === "graded") items.push({ id: "current", groupId: null, pointsPossible: pair.possible, score: pair.score });
     const rp = num(remainingPossible);
-    if (rp !== null && rp > 0) items.push({ id: "remaining", groupId: null, pointsPossible: rp, score: null });
+    if (remainingPossible.trim() !== "" && (rp === null || rp <= 0)) return null;
+    if (rp !== null) items.push({ id: "remaining", groupId: null, pointsPossible: rp, score: null });
     return { scheme: "points", groups: [], items };
   }, [existingEarned, existingPossible, remainingPossible]);
 
-  const current = useMemo(() => evaluate(course), [course]);
-  const bounds = useMemo(() => gradeBounds(course), [course]);
-  const hasRemaining = course.items.some((i) => i.id === "remaining");
+  const current = useMemo(() => course ? evaluate(course) : null, [course]);
+  const bounds = useMemo(() => course ? gradeBounds(course) : null, [course]);
+  const hasRemaining = course?.items.some((i) => i.id === "remaining") ?? false;
   const t = num(target);
-  const solved = useMemo(() => (hasRemaining && t !== null ? requiredScoreForTarget(course, "remaining", t, { baseline: "exclude" }) : null), [course, hasRemaining, t]);
+  const solved = useMemo(() => (course && hasRemaining && t !== null ? requiredScoreForTarget(course, "remaining", t, { baseline: "exclude" }) : null), [course, hasRemaining, t]);
 
   return (
     <div className="space-y-4">
@@ -274,11 +283,13 @@ function TargetGradeTab() {
         <NumberField id="tg-target" label="Desired grade" value={target} onChange={setTarget} suffix="%" />
       </div>
 
-      <ResultCard tone="neutral" title={<>Current calculated grade: {formatPercent(current.percent, 2)} {current.letter ?? ""}</>} testId="target-current" />
+      <ResultCard tone="neutral" title={<>Current calculated grade: {formatPercent(current?.percent, 2)} {current?.letter ?? ""}</>} testId="target-current" />
 
-      {!hasRemaining ? (
+      {!course || t === null ? (
+        <p role="alert" className="text-sm text-destructive">Enter non-negative numeric grades, complete existing points if provided, and positive points possible.</p>
+      ) : !hasRemaining ? (
         <p className="text-sm text-muted-foreground">Enter the remaining assignment&apos;s points possible to see what score you&apos;d need.</p>
-      ) : solved ? (
+      ) : solved && bounds ? (
         <>
           {solved.status === "achievable" ? (
             <ResultCard tone="need" title={<>You need {solved.requiredScore} / {solved.pointsPossible} points ({formatPercent(solved.requiredPercent, 2)})</>} testId="target-result">

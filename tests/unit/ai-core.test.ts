@@ -150,6 +150,15 @@ describe("MockAIProvider (deterministic demo AI, never presented as real)", () =
     expect(result.text).toMatch(/demo response/i);
   });
 
+  it("shows inferred topics as data, not model instructions", async () => {
+    const ctx = baseContext({ inferredTopics: [{ label: "Factoring", origin: "inferred" }] });
+    const { systemPrompt } = buildContext(ctx);
+    const result = await new MockAIProvider().complete({ messages: [{ role: "system", content: systemPrompt }, { role: "user", content: "What should I learn first?" }], feature: "chat" });
+    expect(result.text).toContain("not teacher-stated");
+    expect(result.text).toContain("Factoring");
+    expect(result.text).not.toContain("if you mention them");
+  });
+
   it("is deterministic for the same input", async () => {
     const provider = new MockAIProvider();
     const { systemPrompt } = buildContext(baseContext());

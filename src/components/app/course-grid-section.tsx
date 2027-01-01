@@ -34,7 +34,7 @@ export function CourseGridSection({ hasConnections, cards }: { hasConnections: b
   }
   return (
     <>
-      <section aria-label="Courses" className="grid gap-4 md:grid-cols-2 xl:grid-cols-2" data-testid="course-grid">
+      <section aria-label="Courses" className="grid grid-cols-1 gap-4 lg:grid-cols-2" data-testid="course-grid">
         {cards.map((c) => (
           <CourseCard key={c.id} course={c} />
         ))}

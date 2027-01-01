@@ -101,17 +101,38 @@ export async function deleteAccount(userId: string, deps: FactoryDeps = {}): Pro
 
 /** Everything stored about the student, as a portable JSON document. Excludes credentials and sessions. */
 export async function exportUserData(userId: string) {
-  const [user, connections, courses, scenarios, topics] = await Promise.all([
-    prisma.user.findUnique({ where: { id: userId }, select: { email: true, displayName: true, studentLevel: true, createdAt: true } }),
-    prisma.providerConnection.findMany({ where: { userId }, select: { provider: true, baseUrl: true, label: true, status: true, lastSyncAt: true, createdAt: true } }),
-    prisma.course.findMany({ where: { userId }, include: { groups: true, assignments: true, modules: true, snapshots: true } }),
+  const [user, connections, courses, scenarios, topics, conversations, quizzes, flashcardSets, aiUsage] = await Promise.all([
+    prisma.user.findUnique({ where: { id: userId }, select: { email: true, displayName: true, studentLevel: true, attested13Plus: true, createdAt: true } }),
+    prisma.providerConnection.findMany({ where: { userId }, select: { id: true, provider: true, baseUrl: true, label: true, status: true, persona: true, lastSyncAt: true, createdAt: true } }),
+    prisma.course.findMany({ where: { userId }, include: { groups: { where: { userId } }, assignments: { where: { userId } }, modules: { where: { userId } }, snapshots: { where: { userId } } } }),
     prisma.scenario.findMany({ where: { userId } }),
     prisma.topicProgress.findMany({ where: { userId } }),
+    // Scope nested rows too: denormalized owner fields are a defence-in-depth
+    // boundary even if a child has been incorrectly attached to a parent.
+    prisma.aIConversation.findMany({
+      where: { userId },
+      include: { messages: { where: { userId }, orderBy: { createdAt: "asc" }, include: { citations: { where: { userId } } } } },
+    }),
+    prisma.quiz.findMany({
+      where: { userId },
+      include: {
+        questions: { where: { userId }, orderBy: { position: "asc" }, select: { id: true, type: true, prompt: true, options: true, position: true } },
+        attempts: { where: { userId }, orderBy: { completedAt: "asc" } },
+      },
+    }),
+    prisma.flashcardSet.findMany({
+      where: { userId },
+      include: { cards: { where: { userId }, orderBy: { position: "asc" } } },
+    }),
+    prisma.aIUsage.findMany({
+      where: { userId },
+      select: { provider: true, feature: true, inputTokens: true, outputTokens: true, createdAt: true },
+    }),
   ]);
   const strip = <T extends { userId: string }>({ userId: _u, ...rest }: T) => rest;
   return {
     exportedAt: new Date().toISOString(),
-    notice: "Contains the school records this app stored for you. Provider credentials and session data are never included.",
+    notice: "Contains your account profile, school records, scenarios and study activity. Credentials, sessions, OAuth state, internal diagnostics and quiz answer keys are excluded.",
     account: user,
     connections,
     courses: courses.map(({ groups, assignments, modules, snapshots, ...c }) => ({
@@ -123,5 +144,16 @@ export async function exportUserData(userId: string) {
     })),
     scenarios: scenarios.map(strip),
     topicProgress: topics.map(strip),
+    conversations: conversations.map(({ messages, ...conversation }) => ({
+      ...strip(conversation),
+      messages: messages.map(({ citations, ...message }) => ({ ...strip(message), citations: citations.map(strip) })),
+    })),
+    quizzes: quizzes.map(({ questions, attempts, ...quiz }) => ({
+      ...strip(quiz),
+      questions,
+      attempts: attempts.map(strip),
+    })),
+    flashcardSets: flashcardSets.map(({ cards, ...set }) => ({ ...strip(set), cards: cards.map(strip) })),
+    aiUsage,
   };
 }

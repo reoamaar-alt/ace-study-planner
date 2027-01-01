@@ -42,7 +42,7 @@ export function ConfirmAction({
       </form>
       <AlertDialog>
         <AlertDialogTrigger asChild>
-          <Button type="button" variant={triggerVariant}>
+          <Button type="button" variant={triggerVariant} className="h-auto min-h-11 max-w-full whitespace-normal text-center py-2">
             {icon}
             {triggerLabel}
           </Button>
@@ -75,11 +75,11 @@ export function DeleteAccountForm({ email }: { email: string }) {
       ) : null}
       <div className="space-y-1.5">
         <Label htmlFor="confirm">
-          Type <span className="font-mono">{email}</span> to confirm
+          Type <span className="font-mono [overflow-wrap:anywhere]">{email}</span> to confirm
         </Label>
         <Input id="confirm" name="confirm" autoComplete="off" required />
       </div>
-      <SubmitButton variant="destructive" pendingText="Deleting…">
+      <SubmitButton variant="destructive" className="h-auto min-h-11 max-w-full whitespace-normal text-center py-2" pendingText="Deleting…">
         Delete my account and all data
       </SubmitButton>
     </form>

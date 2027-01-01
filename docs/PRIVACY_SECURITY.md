@@ -79,7 +79,7 @@ A test asserts no comment/file/body/token-like columns exist on course tables.
 | Logs | Sync errors log type + message only (never tokens); no request bodies |
 
 ### Student rights & controls (Settings)
-Disconnect a school · delete imported data · download all data as JSON (`/api/export`, no credentials/sessions) ·
+Disconnect a school · delete imported data · download account, school and study activity as JSON (`/api/export`: includes chats/citations, quiz questions and attempts, flashcard review progress and AI usage counts; excludes credentials, sessions, OAuth state, internal diagnostics and quiz answer keys/explanations) ·
 delete the account and everything (typed-email confirmation) · dark mode / accessibility settings.
 
 ### Commitments (in-product and in the privacy notice)

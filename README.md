@@ -54,22 +54,26 @@ Create an account, then choose **High-school student** or **College student** un
 credentials are needed.
 
 - **Docker instead of `db:dev`:** `docker compose up -d db`.
-- **Windows on ARM:** first run `npm i --no-save --force @embedded-postgres/windows-x64`. Repeat it after any other `npm install`.
+- **Windows on ARM:** first run `npm i --no-save --force @embedded-postgres/windows-x64@18.4.0-beta.17`. Repeat it after any other `npm install`. The explicit version matches the lockfile.
+- **Existing PostgreSQL cluster:** UTF-8 is now explicit for newly initialized development clusters. Existing databases retain their original encoding; back up and migrate to a new UTF-8 cluster if necessary. Do not delete existing data.
 - **Cloud-synced folders:** set `PGDATA_DIR` to a folder that is not synced before running `db:dev`.
 
 ## Verified results
 
-Run on this copy of the code on 2026-12-22 (Windows 11 on ARM, Node 24):
+Latest local validation on 2027-01-01 (Linux, Node 24.24.0, locked dependencies):
 
 | Check | Result |
 | --- | --- |
-| `npm run test:unit` | 246 of 246 passed |
-| `npm run test:integration` (real PostgreSQL) | 63 of 63 passed |
-| `npm run test:e2e` (Chromium, desktop and mobile) | 65 of 65 passed |
+| `npm run test:unit` | 327 of 327 passed (16 files) |
+| `npm run test:integration` (isolated PostgreSQL 18.4) | 64 of 64 passed (8 files) |
 | `npm run lint` and `npm run typecheck` | No errors |
 | `npm run build` | Succeeded |
+| `node tests/http/student-smoke.mjs` (isolated loopback server) | 7 workflow checks passed; not a browser test |
+| `npm run test:e2e` | 70 discovered; amended quiz failure-recovery case pending browser rerun. Independent review of `b1f0c1c`: 70/70 passed, 940 independently computed calculator checks (user-supplied summary). |
 
-For the end-to-end tests, run `npx playwright install chromium` and `npm run build` first.
+See [responsive polish checkpoint](docs/RESPONSIVE_REVIEW.md) for contrast measurements, device test cases and outstanding browser checks. See [grade-engine reliability experiments](docs/GRADE_RELIABILITY.md) for exact before/after measures and test methodology; [code walkthrough](docs/LEARN_THE_CODE.md) for learning exercises and [proposed student pilot](docs/STUDENT_PILOT.md) for the opt-in validation plan.
+
+See [local production HTTP smoke test](docs/HTTP_SMOKE.md) for a reproducible browser-independent check of the fictional account workflow. For the end-to-end tests, run `npx playwright install chromium` and `npm run build` first.
 
 ## Security and privacy
 
@@ -79,7 +83,7 @@ Ace makes no FERPA or COPPA compliance claim and should not be used with real st
 
 ## Limitations
 
-- Grade estimates can differ from official grades, because schools apply rules the app cannot see.
+- Grade estimates can differ from official grades, because schools apply rules the app cannot see. The target solver and guaranteed range are intentionally unavailable for certain unequal-point drop rules; explicit what-if scenarios still work.
 - There is no password reset, email verification, or multi-factor sign-in.
 - Rate limits are kept in memory, so they only work with a single server.
 - The academic-integrity check uses pattern matching and can be bypassed.

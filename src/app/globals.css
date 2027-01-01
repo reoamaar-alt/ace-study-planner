@@ -11,7 +11,8 @@
  *                       selected controls, mascot accents) — never as a large fill.
  *
  * Light is the base; `.dark` (set before first paint by the theme script) overrides.
- * Every pairing below has been checked for WCAG AA contrast (>= 4.5:1 body text, >= 3:1 large/UI).
+ * Semantic text/surface pairs are regression-tested at 4.5:1 (see theme-contrast.test.ts).
+ * This does not certify the accessibility of every rendered screen.
  *
  * Two grade "voices" are deliberately distinct so an estimate can never be mistaken for the school's grade:
  *   --official  solid navy chip with a shield icon (the serious, authoritative number)
@@ -37,11 +38,11 @@
   --secondary-foreground: #0b3350;
   --accent: #fff3c4;
   --accent-foreground: #6b4e00;
-  --destructive: #d8452f;
+  --destructive: #b52f1c;
   --destructive-foreground: #ffffff;
-  --success: #1e8e5a;
+  --success: #126e43;
   --success-soft: #e2f7ec;
-  --warning: #a4720a;
+  --warning: #855900;
   --warning-soft: #fff3c4;
   --danger-soft: #fce8e5;
   --info-soft: #e4f2ff;

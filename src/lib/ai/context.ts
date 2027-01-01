@@ -68,7 +68,7 @@ function topicsBlock(topics: ChatContext["inferredTopics"]): ContextBlock | null
   const inferred = topics.filter((t) => t.origin === "inferred").map((t) => t.label);
   const lines = [
     stated.length ? `Topics the teacher stated directly: ${stated.join(", ")}.` : "",
-    inferred.length ? `Topics Ace inferred from related material (label these as inferred, not teacher-stated, if you mention them): ${inferred.join(", ")}.` : "",
+    inferred.length ? `Topics Ace inferred from related material (not teacher-stated): ${inferred.join(", ")}.` : "",
   ]
     .filter(Boolean)
     .join(" ");
@@ -107,6 +107,7 @@ export function buildContext(ctx: ChatContext): BuiltContext {
 
   const systemPrompt = [
     AI_SYSTEM_POLICY,
+    "When mentioning inferred topics, identify them as inferred, not teacher-stated.",
     "",
     scopeLine,
     studentLine,

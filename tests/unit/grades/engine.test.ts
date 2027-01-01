@@ -68,6 +68,40 @@ describe("weighted grading", () => {
     expect(r.percent).toBe(110);
   });
 
+  it("normalizes manual weights above 100 without changing the LMS convention", () => {
+    const c = weightedCourse([group("hw", 40), group("tests", 60), group("final", 30)],
+      [item("h", "hw", 100, 100), item("t", "tests", 100, 100), item("f", "final", 100, 0)]);
+    const r = evaluate(c, { weightPolicy: "normalize" });
+    expect(r.percent).toBe(76.92);
+    expect(r.rawPercent).toBeCloseTo(10000 / 130, 10);
+    expect(r.groups.reduce((sum, b) => sum + (b.effectiveWeight ?? 0), 0)).toBeCloseTo(100, 10);
+    expect(r.warnings.find((w) => w.code === "weights-not-100")?.message).toMatch(/normalized/);
+    expect(evaluate(c).percent).toBe(100);
+  });
+
+  it("keeps equal scores equal and normalizes only active positive weights", () => {
+    const weights = [group("a", 40), group("b", 60), group("c", 30), group("d", 0)];
+    const graded = [item("x", "a", 100, 90), item("y", "b", 100, 90), item("z", "c", 100, 90), item("zero", "d", 100, 0)];
+    expect(evaluate(weightedCourse(weights, graded), { weightPolicy: "normalize" }).percent).toBe(90);
+    const pending = graded.map((x) => x.id === "z" ? { ...x, score: null } : x);
+    expect(evaluate(weightedCourse(weights, pending), { weightPolicy: "normalize" }).percent).toBe(90);
+  });
+
+  it("does not invent a points grade when manual weights are all zero", () => {
+    const c = weightedCourse([group("a", 0), group("b", 0)], [item("x", "a", 100, 100), item("y", "b", 100, 0)]);
+    const r = evaluate(c, { weightPolicy: "normalize" });
+    expect(r.percent).toBeNull();
+    expect(r.letter).toBeNull();
+    expect(r.warnings.map((w) => w.code)).toContain("weights-missing");
+    expect(evaluate(c).percent).toBe(50);
+  });
+
+  it("preserves explicit LMS bonus weight and does not cap category extra credit", () => {
+    const c = weightedCourse([group("a", 100), group("b", 10)], [item("x", "a", 100, 110), item("y", "b", 100, 110)]);
+    expect(evaluate(c).percent).toBe(121);
+    expect(evaluate(c, { weightPolicy: "normalize" }).percent).toBe(110);
+  });
+
   it("reports the assumptions behind the number", () => {
     const r = computeCurrentGrade(weightedCourse(groups, [item("h", "hw", 10, 9)]));
     expect(r.assumptions.join(" ")).toMatch(/Weighted by assignment group/);

@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
+import { unstable_rethrow } from "next/navigation";
 import { Layers, Loader2, ListChecks, Sparkles, Trash2 } from "lucide-react";
 import {
   deleteFlashcardSetAction,
@@ -42,46 +43,54 @@ export function StudyToolsPanel({ courseId, assignmentId }: { courseId: string; 
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  function refresh() {
-    listQuizzesAction(courseId).then((r) => setQuizzes(r as unknown as QuizRow[]));
-    listFlashcardSetsAction(courseId).then((r) => setSets(r as unknown as SetRow[]));
+  async function refresh() {
+    const [q, f] = await Promise.all([listQuizzesAction(courseId), listFlashcardSetsAction(courseId)]);
+    setQuizzes(q);
+    setSets(f);
   }
 
   useEffect(() => {
-    refresh();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    let active = true;
+    Promise.all([listQuizzesAction(courseId), listFlashcardSetsAction(courseId)]).then(([q, f]) => {
+      if (active) {
+        setQuizzes(q);
+        setSets(f);
+      }
+    }).catch((err) => {
+      unstable_rethrow(err);
+      if (active) setError("Couldn't load study tools. Check your connection and reload the page.");
+    });
+    return () => { active = false; };
   }, [courseId, assignmentId]);
 
-  function makeQuiz() {
+  function run(action: () => Promise<{ ok: boolean; error?: string }>) {
     setError(null);
     startTransition(async () => {
-      const r = await generateQuizAction(courseId, assignmentId, difficulty);
-      if (!r.ok) setError(r.error ?? "Couldn't generate a quiz.");
-      else refresh();
+      try {
+        const r = await action();
+        if (!r.ok) setError(r.error ?? "Couldn't complete this action.");
+        else await refresh();
+      } catch (err) {
+        unstable_rethrow(err);
+        setError("Couldn't confirm this action. Check your connection and reload the page before trying again.");
+      }
     });
+  }
+
+  function makeQuiz() {
+    run(() => generateQuizAction(courseId, assignmentId, difficulty));
   }
 
   function makeFlashcards() {
-    setError(null);
-    startTransition(async () => {
-      const r = await generateFlashcardsAction(courseId, assignmentId, difficulty);
-      if (!r.ok) setError(r.error ?? "Couldn't generate flashcards.");
-      else refresh();
-    });
+    run(() => generateFlashcardsAction(courseId, assignmentId, difficulty));
   }
 
   function removeQuiz(id: string) {
-    startTransition(async () => {
-      await deleteQuizAction(id, courseId);
-      refresh();
-    });
+    run(() => deleteQuizAction(id, courseId));
   }
 
   function removeSet(id: string) {
-    startTransition(async () => {
-      await deleteFlashcardSetAction(id, courseId);
-      refresh();
-    });
+    run(() => deleteFlashcardSetAction(id, courseId));
   }
 
   return (
@@ -138,7 +147,7 @@ export function StudyToolsPanel({ courseId, assignmentId }: { courseId: string; 
                       {q._count.attempts > 0 ? ` · attempted ${q._count.attempts}×` : ""}
                     </p>
                   </div>
-                  <Button type="button" size="icon" variant="ghost" aria-label="Delete quiz" onClick={() => removeQuiz(q.id)}>
+                  <Button type="button" size="icon" variant="ghost" aria-label="Delete quiz" disabled={pending} onClick={() => removeQuiz(q.id)}>
                     <Trash2 className="size-4" aria-hidden />
                   </Button>
                 </li>
@@ -166,7 +175,7 @@ export function StudyToolsPanel({ courseId, assignmentId }: { courseId: string; 
                       ) : null}
                     </p>
                   </div>
-                  <Button type="button" size="icon" variant="ghost" aria-label="Delete flashcard set" onClick={() => removeSet(s.id)}>
+                  <Button type="button" size="icon" variant="ghost" aria-label="Delete flashcard set" disabled={pending} onClick={() => removeSet(s.id)}>
                     <Trash2 className="size-4" aria-hidden />
                   </Button>
                 </li>
