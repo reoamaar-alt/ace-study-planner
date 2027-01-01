@@ -60,16 +60,16 @@ credentials are needed.
 
 ## Verified results
 
-Latest local validation on 2026-12-26 (Linux, Node 24.24.0, locked dependencies):
+Latest local validation on 2026-12-31 (Linux, Node 24.24.0, locked dependencies):
 
 | Check | Result |
 | --- | --- |
-| `npm run test:unit` | 294 of 294 passed (14 files) |
+| `npm run test:unit` | 298 of 298 passed (14 files) |
 | `npm run test:integration` (isolated PostgreSQL 18.4) | 64 of 64 passed (8 files) |
 | `npm run lint` and `npm run typecheck` | No errors |
 | `npm run build` | Succeeded |
 | `node tests/http/student-smoke.mjs` (isolated loopback server) | 7 workflow checks passed; not a browser test |
-| `npm run test:e2e` | 69 discovered after follow-up; pending browser rerun. Independent Claude Code review of prior commit: 65 passed, 2 failed of 67. |
+| `npm run test:e2e` | 69 discovered; latest patch pending browser rerun. Independent review of prior commit `95a5e14`: 69/69 passed; 55/55 repeat checks (user-supplied summary). |
 
 See [responsive polish checkpoint](docs/RESPONSIVE_REVIEW.md) for contrast measurements, device test cases and outstanding browser checks. See [grade-engine reliability experiments](docs/GRADE_RELIABILITY.md) for exact before/after measures and test methodology; [code walkthrough](docs/LEARN_THE_CODE.md) for learning exercises and [proposed student pilot](docs/STUDENT_PILOT.md) for the opt-in validation plan.
 

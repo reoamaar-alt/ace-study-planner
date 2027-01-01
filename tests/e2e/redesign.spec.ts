@@ -89,6 +89,19 @@ test.describe("redesign: calculator-first home", () => {
     await calc.getByLabel("Weight", { exact: true }).first().fill("37");
     await expect(calc.getByRole("alert").filter({ hasText: "exceeding 100%" })).toContainText("117%");
     await expect(calc.getByText("That's fine", { exact: false })).toHaveCount(0);
+    const weights = calc.getByLabel("Weight", { exact: true });
+    const scores = calc.getByLabel("Score in category", { exact: true });
+    for (const [i, weight] of ["40", "60", "30"].entries()) await weights.nth(i).fill(weight);
+    await scores.nth(0).fill("100");
+    await scores.nth(1).fill("100");
+    await scores.nth(2).fill("0");
+    await expect(calc.getByTestId("weighted-result")).toContainText("76.92%");
+    for (let i = 0; i < 3; i++) await scores.nth(i).fill("90");
+    await expect(calc.getByTestId("weighted-result")).toContainText("90%");
+    await weights.first().fill("-10");
+    await expect(calc.getByText("Correct the inputs to see a grade.")).toBeVisible();
+    for (let i = 0; i < 3; i++) await weights.nth(i).fill("0");
+    await expect(calc.getByText("Enter a score for at least one category with a positive weight.")).toBeVisible();
   });
 
   test("the same calculator is also available signed in, on the dashboard, requiring no extra setup", async ({ page }) => {

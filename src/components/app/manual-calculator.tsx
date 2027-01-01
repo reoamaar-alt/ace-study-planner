@@ -158,7 +158,15 @@ function WeightedCategoriesTab() {
     return { scheme: "weighted", groups, items };
   }, [rows]);
 
-  const result = useMemo(() => evaluate(course), [course]);
+  const invalidWeight = rows.some((r) => {
+    const weight = num(r.weight);
+    return r.weight.trim() === "" ? r.score.trim() !== "" : weight === null || weight < 0 || weight > 100;
+  });
+  const invalidScore = rows.some((r) => r.score.trim() !== "" && (num(r.score) === null || num(r.score)! < 0));
+  const result = useMemo(
+    () => invalidWeight || invalidScore ? null : evaluate(course, { weightPolicy: "normalize" }),
+    [course, invalidWeight, invalidScore],
+  );
 
   const addRow = () => setRows((r) => [...r, { id: nextId.current++, name: "", weight: "", score: "" }]);
   const updateRow = (id: number, patch: Partial<CategoryRow>) => setRows((r) => r.map((x) => (x.id === id ? { ...x, ...patch } : x)));
@@ -186,15 +194,17 @@ function WeightedCategoriesTab() {
       <Button type="button" variant="outline" size="sm" onClick={addRow}>
         <Plus aria-hidden /> Add a category
       </Button>
-      {weightsOver100 ? (
+      {invalidWeight || invalidScore ? (
+        <p role="alert" className="text-sm text-destructive">Enter category weights from 0% to 100% and non-negative numeric scores. A category with a score needs a weight.</p>
+      ) : weightsOver100 ? (
         <p role="alert" className="text-sm text-warning">Weights add up to {weightTotal}%, exceeding 100%. Check your syllabus; the calculation below is a normalized estimate, not necessarily your school&apos;s grade.</p>
       ) : Math.abs(weightTotal - 100) > 0.01 ? (
         <p className="text-xs text-muted-foreground">Weights add up to {weightTotal}%. Categories without a score yet are excluded and active weights are rescaled.</p>
       ) : null}
-      <ResultCard tone="neutral" title={<>Current calculated grade: {formatPercent(result.percent, 2)} {result.letter ?? ""}</>} testId="weighted-result">
-        {result.percent === null ? <p>Enter a score for at least one category.</p> : null}
+      <ResultCard tone="neutral" title={<>Current calculated grade: {formatPercent(result?.percent ?? null, 2)} {result?.letter ?? ""}</>} testId="weighted-result">
+        {!result ? <p>Correct the inputs to see a grade.</p> : result.percent === null ? <p>Enter a score for at least one category with a positive weight.</p> : null}
       </ResultCard>
-      <Assumptions items={result.assumptions} />
+      <Assumptions items={result?.assumptions ?? []} />
     </div>
   );
 }

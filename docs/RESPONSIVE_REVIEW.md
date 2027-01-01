@@ -58,3 +58,19 @@ Follow-up changes:
 - Pin Windows ARM optional binary to locked PostgreSQL 18.4.0-beta.17; explicit UTF8 and C locale on **new** development clusters only. Existing clusters untouched; C locale uses deterministic byte-wise collation.
 
 Local follow-up: 294/294 unit, 64/64 integration, build, typecheck, lint, 7/7 HTTP smoke checks passed. Fresh development cluster initialized with the new flags; direct loopback PostgreSQL start (Unix sockets restricted in this executor) confirmed UTF8 and exact mixed Urdu/Japanese/accented/emoji text round trip. Windows setup itself was not retested. 69 browser cases discovered after adding offline-send and weight-warning cases and extending mobile tests. Chromium still absent here; **whether the reported visual issues are resolved and all 69 tests pass is pending independent rerun**. Re-run the original audit at the five widths and both themes, attach before/after screenshots and actual test results; inspect the full findings report to identify remaining work. No merge, deployment or pilot recruitment.
+
+
+## Independent re-review and weighted-calculator correction (2026-12-31)
+
+Amaar supplied the re-review summary for `95a5e14`: 69/69 Playwright tests passed, 55/55 repeat checks, 358/358 Vitest checks, and 290 responsive states audited. Nine of the original 20 findings were reported fixed, three partly fixed, eight not fixed. The only reported document overflow was 5px on an assignment page at 768px; real phones, Safari/Firefox, screen readers, Canvas, live AI and production were not tested. The full HTML report and screenshots have not been inspected here. Remaining reported usability work includes assignment overflow, off-screen grade column, 200% text/account button, account menu, signup age checkbox, calculator validation outside the weighted tab, Refresh label, touch targets and cosmetic details.
+
+The reviewer found a real grading correctness issue in the manual calculator: group weights 40/60/30 and scores 100/100/0 displayed 100% because the engine capped the denominator at 100. This is intentional for the existing LMS extra-credit convention (see the existing extra-credit regression), but contradicted the manual calculator's normalized-estimate wording. The correction adds an explicit `weightPolicy: "normalize"` option, selected only by the manual weighted calculator. It divides by the sum of **graded positive** weights, includes a recorded zero score, excludes ungraded and zero-weight categories, and produces no grade when all weights are zero. Imported-course calculations retain their previous LMS convention. Manual negative/invalid weights, a score with blank weight, and invalid/negative scores now suppress the estimate; above-100 category scores remain possible for extra credit.
+
+| Synthetic manual case | Before | After |
+| --- | ---: | ---: |
+| 40/60/30, scores 100/100/0 | 100% | 76.92% |
+| 40/60/30, scores 90/90/90 | 117% | 90% |
+| 100/10, scores 100/100 | 110% | 100% |
+| 0/0, scores 100/0 | 50% (points fallback) | No grade |
+
+Local reproduction used the real engine and these exact inputs before/after, then four deterministic unit regression cases and expanded the existing weighted-calculator Playwright case (including negative/all-zero weights). Full unit suite 298/298 (up from 294), isolated database integration 64/64, typecheck, lint, production build and seven local HTTP smoke checks passed. `npx playwright test --list` discovered 69 cases; browser download failed, so the amended browser case and full suite still require independent rerun. Run `npm run test:unit -- tests/unit/grades/engine.test.ts` and `npx playwright test redesign.spec.ts -g "weighted calculator"`, then `npm run test:e2e`. No merge, deployment or recruitment. This is not a claim of full device/accessibility readiness.

@@ -55,6 +55,8 @@ export interface GradeCourse {
 }
 
 export interface GradeOptions {
+  /** Default preserves LMS extra-credit weights above 100%. Manual calculators use normalize. */
+  weightPolicy?: "lms-extra-credit" | "normalize";
   /** How missing (unsubmitted, past-due) work is treated. Default "zero". */
   missingPolicy?: "zero" | "ignore";
   /** Decimal places for the displayed percentage. Default 2 (what Canvas shows). */
